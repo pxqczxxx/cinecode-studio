@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #02 v2 — Handcrafted Wool & Felt Stop-Motion Studio</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#8FAAB8; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const S = window.STUDIO;
+
+// ================= 1. PROCEDURAL FUZZY WOOL-FELT FABRIC PATTERNS =================
+function makeFeltPattern(baseHex, fiberLight, fiberDark, seed) {
+  const pc = document.createElement("canvas");
+  pc.width = 256; pc.height = 256;
+  const pCtx = pc.getContext("2d");
+  const r = S.makeRng(seed);
+  pCtx.fillStyle = baseHex;
+  pCtx.fillRect(0, 0, 256, 256);
+
+  // Subtle woven linen/wool grain
+  pCtx.strokeStyle = "rgba(0,0,0,0.032)";
+  pCtx.lineWidth = 1;
+  for (let i = 0; i < 256; i += 5) {
+    pCtx.beginPath(); pCtx.moveTo(i, 0); pCtx.lineTo(i, 256); pCtx.stroke();
+    pCtx.beginPath(); pCtx.moveTo(0, i); pCtx.lineTo(256, i); pCtx.stroke();
+  }
+  // Thousands of curled organic wool fibers
+  for (let i = 0; i < 3200; i++) {
+    const x = r() * 256, y = r() * 256;
+    const len = 4 + r() * 11, ang = r() * Math.PI * 2;
+    pCtx.strokeStyle = r() > 0.45 ? fiberLight : fiberDark;
+    pCtx.lineWidth = 0.8 + r() * 1.2;
+    pCtx.beginPath();
+    pCtx.moveTo(x, y);
+    pCtx.quadraticCurveTo(x + Math.cos(ang + 0.6) * len * 0.5, y + Math.sin(ang + 0.6) * len * 0.5, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    pCtx.stroke();
+  }
+  return ctx.createPattern(pc, "repeat");
+}
+
+const FELT = {
+  oatmeal:    makeFeltPattern("#ECE2CF", "rgba(255,253,246,0.26)", "rgba(115,90,62,0.16)", 201),
+  skyBlue:    makeFeltPattern("#92AEBC", "rgba(242,250,255,0.24)", "rgba(42,64,82,0.16)", 202),
+  sage:       makeFeltPattern("#6D896A", "rgba(225,244,216,0.22)", "rgba(28,48,28,0.20)", 203),
+  forest:     makeFeltPattern("#2F4E3D", "rgba(182,218,186,0.18)", "rgba(12,24,18,0.24)", 204),
+  terracotta: makeFeltPattern("#C9583E", "rgba(255,224,204,0.24)", "rgba(92,26,14,0.22)", 205),
+  mustard:    makeFeltPattern("#E0A63E", "rgba(255,246,208,0.26)", "rgba(130,80,16,0.20)", 206),
+  cream:      makeFeltPattern("#F7F0E3", "rgba(255,255,255,0.34)", "rgba(142,120,94,0.16)", 207),
+  navy:       makeFeltPattern("#27394D", "rgba(180,206,232,0.20)", "rgba(10,18,30,0.26)", 208),
+  bark:       makeFeltPattern("#6E462A", "rgba(215,175,135,0.20)", "rgba(38,20,10,0.26)", 209),
+};
+
+// ================= 2. PLUSH FELT CUTOUT WITH FUZZY FRAYED EDGE & 3D BEVEL =================
+function drawPlushFelt(c, pathFn, feltPat, fuzzCol, stitchCol, opts = {}) {
+  c.save();
+  // Soft directional studio shadow
+  c.shadowColor = "rgba(34, 22, 12, 0.36)";
+  c.shadowBlur = opts.shadowBlur ?? 26;
+  c.shadowOffsetX = opts.shadowX ?? 7;
+  c.shadowOffsetY = opts.shadowY ?? 15;
+  pathFn(c);
+  c.fillStyle = feltPat;
+  c.fill();
+  c.shadowColor = "transparent";
+
+  // Fuzzy frayed wool-fiber outer edge (multi-pass soft dashed micro-fuzz so edge is NEVER razor-sharp vector!)
+  c.save();
+  pathFn(c);
+  c.strokeStyle = fuzzCol;
+  c.lineWidth = 6.5; c.lineCap = "round"; c.setLineDash([2, 4.5]);
+  c.globalAlpha = 0.55; c.stroke();
+  c.lineWidth = 10; c.setLineDash([1.5, 7]);
+  c.globalAlpha = 0.28; c.stroke();
+  c.restore();
+
+  // Plush 3D inner bevel (top-left warm light + bottom-right soft dark AO)
+  c.save();
+  pathFn(c);
+  c.clip();
+  c.lineWidth = 10;
+  c.strokeStyle = "rgba(255, 250, 236, 0.34)";
+  c.save(); c.translate(3, 4); pathFn(c); c.stroke(); c.restore();
+  c.strokeStyle = "rgba(28, 18, 10, 0.26)";
+  c.save(); c.translate(-3, -4); pathFn(c); c.stroke(); c.restore();
+
+  // Clean inset running-stitch seam (if provided as explicit stitchPathFn or inset offset)
+  if (stitchCol && opts.stitchPathFn) {
+    c.strokeStyle = stitchCol;
+    c.lineWidth = opts.stitchW || 4; c.lineCap = "round";
+    c.setLineDash([12, 13]);
+    opts.stitchPathFn(c);
+    c.stroke();
+  }
+  c.restore();
+  c.restore();
+}
+
+// ================= 3. REAL 4-HOLE WOODEN BUTTON =================
+function drawWoodButton(c, x, y, r, threadCol = "#C94B32", rot = 0) {
+  c.save();
+  c.translate(x, y); c.rotate(rot);
+  c.shadowColor = "rgba(28,16,8,0.44)"; c.shadowBlur = 14; c.shadowOffsetY = 8;
+  const g = c.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.1, 0, 0, r);
+  g.addColorStop(0, "#D6A66D"); g.addColorStop(0.7, "#9D6836"); g.addColorStop(1, "#693F1A");
+  c.fillStyle = g;
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  c.shadowColor = "transparent";
+  c.strokeStyle = "rgba(255,238,210,0.38)"; c.lineWidth = 2.8;
+  c.beginPath(); c.arc(0, 0, r * 0.82, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = "rgba(50,26,10,0.48)"; c.lineWidth = 2.2;
+  c.beginPath(); c.arc(0, 0, r * 0.76, 0, Math.PI * 2); c.stroke();
+  const d = r * 0.28;
+  c.fillStyle = "#341B0B";
+  for (const [hx, hy] of [[-d,-d],[d,-d],[-d,d],[d,d]]) {
+    c.beginPath(); c.arc(hx, hy, r * 0.11, 0, Math.PI * 2); c.fill();
+  }
+  c.strokeStyle = threadCol; c.lineWidth = r * 0.19; c.lineCap = "round";
+  c.beginPath(); c.moveTo(-d,-d); c.lineTo(d,d); c.moveTo(d,-d); c.lineTo(-d,d); c.stroke();
+  c.restore();
+}
+
+// ================= 4. AUTHENTIC TWISTED WOOL-PLY YARN & METALLIC NEEDLE =================
+function drawTwistedYarn(c, pts, progress, colBase = "#B83B22", colMid = "#DC5B3E", colHi = "#F7A68C") {
+  if (progress <= 0.005 || pts.length < 2) return null;
+  // Sample points densely along polyline for realistic diagonal twisted wool-ply segments!
+  const sampled = [];
+  const totalSegs = pts.length - 1;
+  const maxPos = progress * totalSegs;
+  for (let i = 0; i < totalSegs; i++) {
+    if (i > maxPos) break;
+    const fMax = Math.min(1, maxPos - i);
+    const steps = Math.max(2, Math.ceil(fMax * 6));
+    for (let s = 0; s < steps; s++) {
+      const f = (s / steps) * fMax;
+      sampled.push([S.lerp(pts[i][0], pts[i+1][0], f), S.lerp(pts[i][1], pts[i+1][1], f)]);
+    }
+    if (fMax >= 1 && i === totalSegs - 1) sampled.push(pts[totalSegs]);
+  }
+  if (sampled.length < 2) return null;
+
+  c.save();
+  // Soft shadow + fuzzy wool halo under yarn
+  c.shadowColor = "rgba(32, 18, 10, 0.42)"; c.shadowBlur = 10; c.shadowOffsetY = 6;
+  c.strokeStyle = colBase; c.lineWidth = 14; c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath();
+  sampled.forEach(([x, y], i) => i === 0 ? c.moveTo(x, y) : c.lineTo(x, y));
+  c.stroke();
+  c.shadowColor = "transparent";
+
+  // Fuzzy stray yarn fibers along cord
+  c.strokeStyle = colMid; c.lineWidth = 17; c.setLineDash([1.5, 5]); c.globalAlpha = 0.35;
+  c.stroke();
+  c.globalAlpha = 1; c.setLineDash([]);
+
+  // Individual diagonal twisted wool plies + occasional pinhole dimples!
+  for (let i = 1; i < sampled.length; i += 2) {
+    const [x1, y1] = sampled[i - 1], [x2, y2] = sampled[i];
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const nx = Math.cos(ang + Math.PI * 0.35) * 6.5;
+    const ny = Math.sin(ang + Math.PI * 0.35) * 6.5;
+    c.strokeStyle = (i % 4 === 1) ? colHi : colMid;
+    c.lineWidth = 3.2; c.lineCap = "round";
+    c.beginPath(); c.moveTo(x2 - nx, y2 - ny); c.lineTo(x2 + nx, y2 + ny); c.stroke();
+  }
+  c.restore();
+
+  const last = sampled[sampled.length - 1], prev = sampled[sampled.length - 2];
+  return { x: last[0], y: last[1], ang: Math.atan2(last[1] - prev[1], last[0] - prev[0]) };
+}
+
+function drawMetallicNeedle(c, x, y, ang) {
+  c.save();
+  c.translate(x, y); c.rotate(ang);
+  c.shadowColor = "rgba(18,12,8,0.48)"; c.shadowBlur = 14; c.shadowOffsetY = 10;
+  // Cylindrical metallic steel gradient
+  const ng = c.createLinearGradient(0, -8, 0, 8);
+  ng.addColorStop(0.0, "#6E7B85"); ng.addColorStop(0.32, "#FFFFFF");
+  ng.addColorStop(0.55, "#CFD8DF"); ng.addColorStop(1.0, "#4B565E");
+  c.fillStyle = ng;
+  c.beginPath();
+  c.moveTo(52, 0);
+  c.lineTo(-92, -7.5); c.quadraticCurveTo(-114, 0, -92, 7.5);
+  c.closePath(); c.fill();
+  c.shadowColor = "transparent";
+  // Needle eye & crimson yarn knot passing through eye
+  c.fillStyle = "#2A1B14";
+  c.beginPath(); c.ellipse(-82, 0, 14, 3.2, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = "#C9442A"; c.lineWidth = 5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(-88, 0); c.quadraticCurveTo(-108, 10, -124, 4); c.stroke();
+  c.restore();
+}
+
+// ================= 5. HAND-STITCHED PATCHWORK WOOL HOT-AIR BALLOON (Fills upper-mid sky!) =================
+function drawFeltBalloon(c, x, y, sc, ts) {
+  c.save();
+  c.translate(x, y + Math.sin(ts * 1.4) * 14);
+  c.rotate(Math.sin(ts * 1.1) * 0.045);
+  c.scale(sc, sc);
+
+  // Suspension yarn ropes
+  c.strokeStyle = "#7D522D"; c.lineWidth = 3.5;
+  c.beginPath();
+  c.moveTo(-28, 72); c.lineTo(-20, 118);
+  c.moveTo(28, 72);  c.lineTo(20, 118);
+  c.moveTo(0, 76);   c.lineTo(0, 118);
+  c.stroke();
+
+  // Stitched woven bark-felt basket
+  drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(-28, 114, 56, 44, 8); }, FELT.bark, "#7A4E2F", "rgba(242,226,198,0.65)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.moveTo(-22, 126); cc.lineTo(22, 126); cc.moveTo(-22, 144); cc.lineTo(22, 144); },
+    stitchW: 3, shadowBlur: 16
+  });
+
+  // Main bulbous felt balloon envelope
+  const envPath = cc => {
+    cc.beginPath();
+    cc.moveTo(-34, 74);
+    cc.bezierCurveTo(-92, 22, -104, -58, -58, -102);
+    cc.bezierCurveTo(-24, -132, 24, -132, 58, -102);
+    cc.bezierCurveTo(104, -58, 92, 22, 34, 74);
+    cc.closePath();
+  };
+  drawPlushFelt(c, envPath, FELT.terracotta, "#D4694F", null, { shadowBlur: 24 });
+
+  // Vertical stitched patchwork panels clipped cleanly inside envelope!
+  c.save();
+  envPath(c); c.clip();
+  // Center mustard panel
+  c.fillStyle = FELT.mustard;
+  c.beginPath();
+  c.moveTo(-18, 78); c.bezierCurveTo(-48, 12, -52, -62, -14, -130);
+  c.lineTo(14, -130); c.bezierCurveTo(52, -62, 48, 12, 18, 78);
+  c.closePath(); c.fill();
+  // Horizontal cream equatorial band
+  c.fillStyle = FELT.cream;
+  c.fillRect(-110, -24, 220, 34);
+  // Crisp hand-sewn vertical & horizontal stitches
+  c.strokeStyle = "rgba(255,248,232,0.78)"; c.lineWidth = 3.2; c.setLineDash([8, 8]);
+  c.beginPath();
+  c.moveTo(-18, 76); c.bezierCurveTo(-48, 12, -52, -62, -14, -128);
+  c.moveTo(18, 76);  c.bezierCurveTo(48, 12, 52, -62, 14, -128);
+  c.moveTo(-105, -20); c.lineTo(105, -20);
+  c.moveTo(-105, 6);   c.lineTo(105, 6);
+  c.stroke();
+  c.restore();
+
+  // Tiny wooden button perched at balloon crown
+  drawWoodButton(c, 0, -124, 12, "#F4EDE0", 0.4);
+  c.restore();
+}
+
+// ================= 6. CLEAN STITCHED FELT CLOUD (Zero internal broken dashes!) =================
+function drawCleanFeltCloud(c, x, y, sc) {
+  c.save(); c.translate(x, y); c.scale(sc, sc);
+  const cloudOuter = cc => {
+    cc.beginPath();
+    cc.moveTo(-58, 28);
+    cc.bezierCurveTo(-86, 28, -90, -14, -56, -16);
+    cc.bezierCurveTo(-50, -52, -4, -60, 18, -32);
+    cc.bezierCurveTo(48, -46, 82, -20, 74, 8);
+    cc.bezierCurveTo(92, 14, 86, 28, 58, 28);
+    cc.closePath();
+  };
+  const cloudStitch = cc => {
+    cc.save(); cc.scale(0.84, 0.78); cloudOuter(cc); cc.restore();
+  };
+  drawPlushFelt(c, cloudOuter, FELT.cream, "#F7F0E3", "rgba(175,155,130,0.72)", { stitchPathFn: cloudStitch, stitchW: 3.2, shadowBlur: 18 });
+  c.restore();
+}
+
+// ================= 7. 3-TIER SCALLOPED PLUSH WOOL-FELT PINE TREE (Zero simple triangles!) =================
+function drawPlushFeltTree(c, x, y, sc, pat, fuzzCol) {
+  c.save(); c.translate(x, y); c.scale(sc, sc);
+  // Stitched bark trunk
+  drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(-14, -36, 28, 54, 6); }, FELT.bark, "#7A4E2F", null, { shadowBlur: 12 });
+
+  // 3 stacked scalloped wool-felt tiers (bottom -> mid -> top)
+  const tiers = [
+    { y0: -26, w: 68, h: 66 },
+    { y0: -68, w: 54, h: 62 },
+    { y0: -108, w: 40, h: 58 },
+  ];
+  tiers.forEach((tr, idx) => {
+    const pFn = cc => {
+      cc.beginPath();
+      cc.moveTo(0, tr.y0 - tr.h);
+      cc.quadraticCurveTo(tr.w * 0.65, tr.y0 - tr.h * 0.35, tr.w, tr.y0);
+      cc.quadraticCurveTo(tr.w * 0.5, tr.y0 + 16, 0, tr.y0 + 6);
+      cc.quadraticCurveTo(-tr.w * 0.5, tr.y0 + 16, -tr.w, tr.y0);
+      cc.quadraticCurveTo(-tr.w * 0.65, tr.y0 - tr.h * 0.35, 0, tr.y0 - tr.h);
+      cc.closePath();
+    };
+    drawPlushFelt(c, pFn, pat, fuzzCol, "rgba(246,238,220,0.58)", {
+      stitchPathFn: cc => {
+        cc.beginPath();
+        cc.moveTo(-tr.w * 0.72, tr.y0 - 4);
+        cc.quadraticCurveTo(0, tr.y0 + 6, tr.w * 0.72, tr.y0 - 4);
+      },
+      stitchW: 3, shadowBlur: 14, shadowY: 9
+    });
+  });
+  drawWoodButton(c, 0, -82, 11, "#E8C36A", 0.25);
+  c.restore();
+}
+
+// ================= 8. HERO 1.6x WOOL-FELT COTTAGE + FLUFFY COTTON SMOKE + WARM GLOWING WINDOWS =================
+function drawHeroFeltCottage(c, x, y, sc, ts) {
+  c.save(); c.translate(x, y); c.scale(sc, sc);
+
+  // Fluffy cotton-wool chimney smoke clusters (organic clustered fuzzy blobs, ZERO plain circles!)
+  for (let i = 0; i < 4; i++) {
+    const f = ((ts * 0.42 + i * 0.25) % 1);
+    const sx = 54 + Math.sin(f * 5 + i) * 16 + f * 38;
+    const sy = -172 - f * 135;
+    const bsc = (0.45 + f * 0.55);
+    c.save();
+    c.globalAlpha = (1 - f) * 0.92;
+    c.translate(sx, sy); c.scale(bsc, bsc);
+    drawPlushFelt(c, cc => {
+      cc.beginPath();
+      cc.arc(-14, 4, 18, 0, Math.PI * 2);
+      cc.arc(4, -6, 22, 0, Math.PI * 2);
+      cc.arc(20, 4, 16, 0, Math.PI * 2);
+    }, FELT.cream, "#F7F0E3", null, { shadowBlur: 10, shadowY: 5 });
+    c.restore();
+  }
+
+  // Terracotta stitched chimney
+  drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(38, -162, 32, 64, 6); }, FELT.terracotta, "#C9583E", null, { shadowBlur: 14 });
+
+  // Main cozy cream-felt walls
+  drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(-86, -104, 172, 112, 14); }, FELT.cream, "#F7F0E3", "rgba(165,142,115,0.62)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.roundRect(-74, -92, 148, 88, 8); },
+    stitchW: 3.2, shadowBlur: 24, shadowY: 16
+  });
+
+  // Thick plush scalloped terracotta felt roof with shingle stitches!
+  drawPlushFelt(c, cc => {
+    cc.beginPath();
+    cc.moveTo(-108, -94); cc.quadraticCurveTo(-56, -138, 0, -174);
+    cc.quadraticCurveTo(56, -138, 108, -94);
+    cc.quadraticCurveTo(54, -84, 0, -90); cc.quadraticCurveTo(-54, -84, -108, -94);
+    cc.closePath();
+  }, FELT.terracotta, "#D4694F", "rgba(255,240,220,0.75)", {
+    stitchPathFn: cc => {
+      cc.beginPath();
+      cc.moveTo(-82, -102); cc.lineTo(82, -102);
+      cc.moveTo(-52, -126); cc.lineTo(52, -126);
+    },
+    stitchW: 3.5, shadowBlur: 20, shadowY: 12
+  });
+
+  // Warm glowing amber window (#FFD27D halo + stitched frame!)
+  const wg = c.createRadialGradient(-34, -46, 8, -34, -46, 62);
+  wg.addColorStop(0, "rgba(255, 218, 128, 0.72)"); wg.addColorStop(1, "rgba(255, 200, 95, 0)");
+  c.fillStyle = wg; c.beginPath(); c.arc(-34, -46, 62, 0, Math.PI * 2); c.fill();
+
+  c.fillStyle = "#FFD67A";
+  c.beginPath(); c.roundRect(-58, -68, 48, 46, 6); c.fill();
+  c.strokeStyle = "#6E462A"; c.lineWidth = 4.5; c.strokeRect(-58, -68, 48, 46);
+  c.beginPath(); c.moveTo(-34, -68); c.lineTo(-34, -22); c.moveTo(-58, -45); c.lineTo(-10, -45); c.stroke();
+
+  // Arched stitched wooden door + tiny brass button knob (Target destination of red yarn!)
+  drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(14, -66, 46, 74, [23, 23, 4, 4]); }, FELT.bark, "#6E462A", "rgba(245,230,205,0.55)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.roundRect(22, -58, 30, 58, [15, 15, 2, 2]); },
+    stitchW: 2.5, shadowBlur: 8, shadowY: 4
+  });
+  c.fillStyle = "#F5CB6C"; c.beginPath(); c.arc(48, -28, 5, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+// ================= 9. RED YARN PATH: LEADS CLEANLY FROM TITLE PATCH TO COTTAGE FRONT DOOR! =================
+const cottageX = 720, cottageY = 950;
+const doorX = cottageX + 37 * 1.48, doorY = cottageY + 12; // Exact front doorstep of hero cottage!
+const yarnPath = [];
+for (let i = 0; i <= 52; i++) {
+  const u = i / 52;
+  // Graceful S-curve climbing up the sage & forest hills directly to the cottage doorstep!
+  const x = S.lerp(240, doorX, u) + Math.sin(u * Math.PI * 2.0) * 145 * (1 - u * 0.35);
+  const y = S.lerp(1465, doorY, u) + Math.sin(u * Math.PI) * 32;
+  yarnPath.push([x, y]);
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+  const stepIdx = Math.floor(t * 15);
+  const ts = stepIdx / 15;
+  const p = S.clamp(ts / DUR, 0, 1);
+  const sr = S.makeRng(8800 + stepIdx * 37);
+  const jx = (sr() - 0.5) * 2.2, jy = (sr() - 0.5) * 2.2;
+
+  // Z0: Distant Sky Felt + Studio Top-Left Soft Key Light (Slightly Softened DOF!)
+  ctx.save();
+  ctx.filter = "blur(1.8px)";
+  ctx.fillStyle = FELT.skyBlue;
+  ctx.fillRect(-10, -10, W + 20, H + 20);
+  // Far misty oatmeal hill elevated higher to eliminate empty sky gap!
+  drawPlushFelt(ctx, cc => {
+    cc.beginPath(); cc.moveTo(-20, H + 20); cc.lineTo(-20, 775);
+    cc.quadraticCurveTo(260, 660, 560, 765);
+    cc.quadraticCurveTo(840, 845, W + 20, 725);
+    cc.lineTo(W + 20, H + 20); cc.closePath();
+  }, FELT.oatmeal, "#ECE2CF", null, { shadowBlur: 16, shadowY: 8 });
+  ctx.restore();
+
+  // Warm studio overhead spotlight gradient
+  const studioGlow = ctx.createRadialGradient(W * 0.28, 280, 60, W * 0.5, H * 0.45, 1280);
+  studioGlow.addColorStop(0, "rgba(255,248,224,0.30)");
+  studioGlow.addColorStop(1, "rgba(28,20,12,0.28)");
+  ctx.fillStyle = studioGlow; ctx.fillRect(0, 0, W, H);
+
+  // Z1: Warm Glowing Wool Sun + Organic Yarn Rays + Wood Button
+  ctx.save();
+  ctx.translate(185 + jx * 0.5, 310 + jy * 0.5);
+  const sunHalo = ctx.createRadialGradient(0, 0, 55, 0, 0, 195);
+  sunHalo.addColorStop(0, "rgba(255,232,145,0.48)"); sunHalo.addColorStop(1, "rgba(255,210,110,0)");
+  ctx.fillStyle = sunHalo; ctx.beginPath(); ctx.arc(0, 0, 195, 0, Math.PI * 2); ctx.fill();
+  const sunRot = ts * 0.20;
+  ctx.save(); ctx.rotate(sunRot);
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    ctx.strokeStyle = k % 2 === 0 ? "#E0A63E" : "#C9583E";
+    ctx.lineWidth = k % 2 === 0 ? 8 : 6; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 94, Math.sin(a) * 94);
+    ctx.lineTo(Math.cos(a) * (124 + (k % 2) * 14), Math.sin(a) * (124 + (k % 2) * 14));
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawPlushFelt(ctx, cc => { cc.beginPath(); cc.arc(0, 0, 80, 0, Math.PI * 2); }, FELT.mustard, "#E0A63E", "rgba(255,248,225,0.82)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.arc(0, 0, 66, 0, Math.PI * 2); }, stitchW: 3.5
+  });
+  drawWoodButton(ctx, 0, 0, 26, "#C94B32", sunRot * 0.5);
+  ctx.restore();
+
+  // Clean Stitched Felt Clouds + HERO HAND-STITCHED PATCHWORK HOT-AIR BALLOON filling upper-mid sky!
+  drawCleanFeltCloud(ctx, 490 + Math.sin(ts * 0.5) * 24 + jx, 265 + jy, 1.15);
+  drawCleanFeltCloud(ctx, 910 - Math.sin(ts * 0.6) * 18 - jx, 385 + jy, 0.92);
+  drawFeltBalloon(ctx, 575 + Math.sin(ts * 0.7) * 20 + jx, 485 + jy, 1.08, ts);
+
+  // Z2: Midground Oatmeal Hill + 1.5x HERO FELT COTTAGE + Plush Scalloped Felt Trees!
+  drawPlushFelt(ctx, cc => {
+    cc.beginPath(); cc.moveTo(-20, H + 20); cc.lineTo(-20, 910);
+    cc.quadraticCurveTo(310, 815, 620, 925);
+    cc.quadraticCurveTo(880, 995, W + 20, 890);
+    cc.lineTo(W + 20, H + 20); cc.closePath();
+  }, FELT.oatmeal, "#ECE2CF", "rgba(165,140,110,0.68)", {
+    stitchPathFn: cc => {
+      cc.beginPath(); cc.moveTo(-10, 926);
+      cc.quadraticCurveTo(310, 831, 620, 941);
+      cc.quadraticCurveTo(880, 1011, W + 10, 906);
+    }, stitchW: 4.2
+  });
+
+  drawPlushFeltTree(ctx, 175 + jx, 905, 1.05, FELT.forest, "#2F4E3D");
+  drawPlushFeltTree(ctx, 310 - jx, 935, 0.82, FELT.sage, "#6D896A");
+  drawHeroFeltCottage(ctx, cottageX + jx * 0.4, cottageY + jy * 0.4, 1.48, ts);
+
+  // Mid-Front Sage Green Hill
+  drawPlushFelt(ctx, cc => {
+    cc.beginPath(); cc.moveTo(-20, H + 20); cc.lineTo(-20, 1110);
+    cc.quadraticCurveTo(320, 1005, 660, 1135);
+    cc.quadraticCurveTo(910, 1215, W + 20, 1105);
+    cc.lineTo(W + 20, H + 20); cc.closePath();
+  }, FELT.sage, "#6D896A", "rgba(244,236,220,0.62)", {
+    stitchPathFn: cc => {
+      cc.beginPath(); cc.moveTo(-10, 1126);
+      cc.quadraticCurveTo(320, 1021, 660, 1151);
+      cc.quadraticCurveTo(910, 1231, W + 10, 1121);
+    }, stitchW: 4.2
+  });
+
+  // Foreground right plush tree placed cleanly to the far right (ZERO collision with red yarn!)
+  drawPlushFeltTree(ctx, 965 + jx, 1205, 1.15, FELT.forest, "#2F4E3D");
+
+  // Front Forest Green Hill
+  drawPlushFelt(ctx, cc => {
+    cc.beginPath(); cc.moveTo(-20, H + 20); cc.lineTo(-20, 1305);
+    cc.quadraticCurveTo(420, 1215, 760, 1325);
+    cc.quadraticCurveTo(960, 1380, W + 20, 1295);
+    cc.lineTo(W + 20, H + 20); cc.closePath();
+  }, FELT.forest, "#2F4E3D", "rgba(244,236,220,0.52)", {
+    stitchPathFn: cc => {
+      cc.beginPath(); cc.moveTo(-10, 1321);
+      cc.quadraticCurveTo(420, 1231, 760, 1341);
+      cc.quadraticCurveTo(960, 1396, W + 10, 1311);
+    }, stitchW: 4.2
+  });
+
+  // Z3: TWISTED CRIMSON WOOL YARN SEWING STRAIGHT TO THE COTTAGE FRONT DOOR + METALLIC NEEDLE!
+  const sewP = S.ease.inOutCubic(S.invLerp(0.05, 0.78, p));
+  const tip = drawTwistedYarn(ctx, yarnPath, sewP, "#A8321C", "#D64E32", "#F7A286");
+  if (tip && sewP < 0.99) {
+    drawMetallicNeedle(ctx, tip.x + 18, tip.y - 4, tip.ang);
+  }
+
+  // Z4: Stitched Cream Felt Title Patch pinned with 4 Wooden Buttons
+  const patchY = 1475 + jy * 0.35;
+  drawPlushFelt(ctx, cc => { cc.beginPath(); cc.roundRect(74, patchY, W - 148, 315, 22); }, FELT.cream, "#F7F0E3", "rgba(201,88,62,0.74)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.roundRect(92, patchY + 18, W - 184, 279, 14); },
+    stitchW: 3.8, shadowBlur: 28, shadowY: 18
+  });
+
+  drawWoodButton(ctx, 120, patchY + 46, 20, "#C9442A", 0.2);
+  drawWoodButton(ctx, W - 120, patchY + 46, 20, "#2F4E3D", -0.3);
+  drawWoodButton(ctx, 120, patchY + 269, 20, "#2F4E3D", 0.5);
+  drawWoodButton(ctx, W - 120, patchY + 269, 20, "#C9442A", -0.1);
+
+  ctx.fillStyle = "#C9583E";
+  ctx.font = "800 23px Georgia, monospace"; ctx.textAlign = "center";
+  ctx.fillText("STYLE LAB #02  ·  15FPS HANDCRAFTED STOP-MOTION", W * 0.5, patchY + 76);
+
+  ctx.fillStyle = "#22342A";
+  ctx.font = "900 56px 'Noto Serif SC', 'Songti SC', serif";
+  ctx.fillText("羊毛毡 · 针线定格动画风", W * 0.5, patchY + 154);
+
+  const ulP = S.ease.outCubic(S.invLerp(0.55, 0.92, p));
+  const ulPts = [];
+  for (let i = 0; i <= 18; i++) ulPts.push([S.lerp(220, 860, i / 18), patchY + 198 + Math.sin(i * 0.8) * 2.5]);
+  drawTwistedYarn(ctx, ulPts, ulP, "#BA7E22", "#E0A63E", "#FCE39A");
+
+  ctx.fillStyle = "#564E44";
+  ctx.font = "600 25px 'Noto Serif SC', sans-serif";
+  ctx.fillText("毛躁绒边 · 拼布热气球 · 实木纽扣 · 捻线缝制", W * 0.5, patchY + 258);
+
+  // Subtle Miniature Studio Vignette
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.46, W * 0.32, W * 0.5, H * 0.5, H * 0.68);
+  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(24,16,10,0.34)");
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // Top Stitched Navy Felt Header
+  drawPlushFelt(ctx, cc => { cc.beginPath(); cc.rect(0, 0, W, 82); }, FELT.navy, "#27394D", "rgba(242,235,218,0.52)", {
+    stitchPathFn: cc => { cc.beginPath(); cc.moveTo(16, 68); cc.lineTo(W - 16, 68); },
+    stitchW: 3, shadowBlur: 16, shadowY: 8
+  });
+  ctx.fillStyle = "#F4EDE0"; ctx.font = "700 22px Georgia, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("ANTIGRAVITY STUDIO  //  WOOL & FELT", 46, 38);
+  ctx.fillStyle = "#E0A63E"; ctx.textAlign = "right";
+  ctx.fillText("STYLE #02", W - 46, 38);
+};
+</script>
+</body>
+</html>

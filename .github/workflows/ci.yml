@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run Ruff lint
+        run: ruff check core engine renderers pipeline scripts tests assets/music styles/retro_vaporwave
+
+      - name: Check JS/MJS syntax
+        run: |
+          npm run check
+          for f in renderers/*.js effects/*.js core/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run privacy audit
+        run: python scripts/audit_privacy.py
+
+      - name: Run pytest
+        run: pytest -v

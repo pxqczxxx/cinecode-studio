@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #04 — HD-2D Volumetric Pixel Art",
+  "palette": "midnight_cinema",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "hd_pixel_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "hd_pixel",
+      "mode": "opaque",
+      "html": "hd_pixel.html",
+      "duration": 6.0,
+      "qc_times": [1.2, 3.2, 5.4]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #07 — Vintage Newspaper & Collage Zine",
+  "palette": "swiss_editorial",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "collage_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "collage",
+      "mode": "opaque",
+      "html": "collage.html",
+      "duration": 6.0,
+      "qc_times": [1.5, 3.4, 5.4]
+    }
+  ]
+}

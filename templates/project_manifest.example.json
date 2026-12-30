@@ -1,0 +1,27 @@
+{
+  "title": "Sample Mixed-Media Episode",
+  "palette": "vienna_nocturne",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "audio": "audio/master.wav",
+  "output": "final_60fps_9x16.mp4",
+  "segments": [
+    {
+      "id": "s01",
+      "mode": "opaque",
+      "html": "segments/s01_intro.html",
+      "duration": 4.0,
+      "qc_times": [1.5, 3.2]
+    },
+    {
+      "id": "s02",
+      "mode": "composite",
+      "html": "segments/s02_overlay.html",
+      "bg_video": "assets/clip_02.mp4",
+      "bg_filter": ",eq=contrast=1.05:saturation=1.04",
+      "duration": 5.5,
+      "qc_times": [1.2, 4.0]
+    }
+  ]
+}

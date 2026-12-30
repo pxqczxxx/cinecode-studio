@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CineCode Studio — Minimal 6s Deterministic Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0e131a; display: flex; align-items: center; justify-content: center;
+  }
+  canvas { max-width: 100vw; max-height: 100vh; display: block; }
+</style>
+</head>
+<body>
+<canvas id="out" width="1920" height="1080" data-output="true"></canvas>
+<script src="../renderers/common.js"></script>
+<script src="../core/rig_kit.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const W = 1920, H = 1080, FPS = 60, TOTAL_S = 6;
+  const cv = document.getElementById("out");
+  const ctx = cv.getContext("2d");
+  const R = window.STUDIO_RENDER;
+  const RIG = window.RIG;
+
+  // Deterministic pseudo-random stars (zero Math.random())
+  const rng = R.makeRng(2026);
+  const stars = Array.from({ length: 70 }, () => ({
+    x: rng() * W,
+    y: rng() * H * 0.62,
+    r: 0.8 + rng() * 2.1,
+    phase: rng() * Math.PI * 2,
+  }));
+
+  function renderFrame(fi) {
+    const t = fi / FPS;
+    const p = Math.min(1, t / TOTAL_S);
+
+    // L0: Twilight atmospheric sky wash
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#0b1020");
+    sky.addColorStop(0.55, "#1b2845");
+    sky.addColorStop(1, "#3b2c4e");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Twinkling stars
+    for (const st of stars) {
+      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.8 + st.phase));
+      ctx.fillStyle = `rgba(244, 240, 232, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // L1: Glowing rising moon + subtle parallax mountain ridges
+    const moonX = W * 0.72;
+    const moonY = R.lerp(H * 0.56, H * 0.28, R.smoothstep(0, 1, p));
+    const halo = ctx.createRadialGradient(moonX, moonY, 40, moonX, moonY, 320);
+    halo.addColorStop(0, "rgba(244, 198, 138, 0.45)");
+    halo.addColorStop(1, "rgba(244, 198, 138, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 320, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#f4dfc0";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 84, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawRidge = (baseY, amp, freq, shift, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 24) {
+        const y = baseY + Math.sin(x * freq + shift) * amp + Math.sin(x * freq * 2.1 + shift * 0.6) * (amp * 0.35);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawRidge(H * 0.66, 62, 0.0028, t * 0.12, "#24304b");
+    drawRidge(H * 0.74, 48, 0.0038, t * 0.24 + 1.2, "#172034");
+    drawRidge(H * 0.82, 34, 0.0052, t * 0.38 + 2.4, "#0f1524");
+
+    // L2: Subtle articulated pendulum arm showcasing core/rig_kit.js 2-Bone IK
+    if (RIG && typeof RIG.solveTwoBoneIK === "function") {
+      const rootX = W * 0.28, rootY = H * 0.68;
+      const targetX = rootX + 120 + Math.sin(t * 2.1) * 70;
+      const targetY = rootY - 110 + Math.cos(t * 1.6) * 45;
+      const ik = RIG.solveTwoBoneIK(rootX, rootY, targetX, targetY, 125, 115, 1);
+      ctx.strokeStyle = "#f0b95b";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rootX, rootY);
+      ctx.lineTo(ik.joint.x, ik.joint.y);
+      ctx.lineTo(ik.end.x, ik.end.y);
+      ctx.stroke();
+      ctx.fillStyle = "#ffe5b4";
+      for (const pt of [ik.root, ik.joint, ik.end]) {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Minimal editorial title & safe-zone subtitle (system fallback if OFL fonts not downloaded yet)
+    const layout = R.getSafeLayout(W, H);
+    ctx.save();
+    ctx.globalAlpha = R.smoothstep(0.05, 0.25, p);
+    ctx.fillStyle = "#f7f3eb";
+    ctx.font = "700 68px 'Noto Serif SC', Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText("CineCode Studio", layout.marginX || 120, H * 0.26);
+    ctx.fillStyle = "rgba(240, 232, 218, 0.78)";
+    ctx.font = "400 32px 'Noto Sans SC', sans-serif";
+    ctx.fillText("Determinism · Shared Renderers · Anchored QC", layout.marginX || 120, H * 0.32);
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(255, 250, 240, 0.9)";
+    ctx.font = "600 34px 'Noto Sans SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Frame ${fi}  ·  ${t.toFixed(2)}s / ${TOTAL_S}.00s`, W * 0.5, layout.subtitleY);
+  }
+
+  window.STUDIO_OUTPUT_CANVAS = cv;
+  window.qcReady = () => Promise.resolve();
+  window.renderFrame = renderFrame;
+
+  // Interactive preview when opened directly in a normal browser tab
+  if (window.self === window.top && !new URLSearchParams(location.search).has("qc")) {
+    const start = performance.now();
+    const tick = () => {
+      const fi = Math.floor(((performance.now() - start) / 1000) % TOTAL_S * FPS);
+      renderFrame(fi);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  } else {
+    renderFrame(0);
+  }
+})();
+</script>
+</body>
+</html>

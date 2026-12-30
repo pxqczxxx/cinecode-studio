@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #01 — Firewatch Parallax",
+  "palette": "firewatch_sunset",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "firewatch_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "firewatch",
+      "mode": "opaque",
+      "html": "firewatch.html",
+      "duration": 6.0,
+      "qc_times": [1.0, 3.2, 5.4]
+    }
+  ]
+}

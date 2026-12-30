@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Antigravity Studio v3.0 — Unified Renderers + RIG IK + WebGL2 PostFX Verification</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:#0D1118; }
+  canvas { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block; }
+</style>
+</head>
+<body>
+<canvas id="src" width="1920" height="1080" style="display:none;"></canvas>
+<canvas id="out" width="1920" height="1080" data-output="true"></canvas>
+
+<script src="./common.js"></script>
+<script src="./woodcut.js"></script>
+<script src="./felt.js"></script>
+<script src="./hd_pixel.js"></script>
+<script src="./blueprint.js"></script>
+<script src="./webgl_post.js"></script>
+<script src="../core/rig_kit.js"></script>
+<script>
+(function () {
+  const W = 1920, H = 1080, FPS = 60;
+  const qs = new URLSearchParams(location.search);
+  const VIEW = qs.get("view") || "quad"; // "quad" | "woodcut" | "felt" | "hd_pixel" | "blueprint" | "assets"
+  const USE_POST = qs.get("post") !== "0";
+
+  const R = window.STUDIO_RENDER;
+  const RIG = window.RIG;
+
+  // Inject local SIL OFL fonts automatically
+  const fontsReadyPromise = R.ensureOFLFonts("..");
+
+  const srcCanvas = document.getElementById("src");
+  const ctx = srcCanvas.getContext("2d");
+  const outCanvas = document.getElementById("out");
+
+  const post = new window.CinemaPostFX({
+    width: W,
+    height: H,
+    fps: FPS,
+    preset: VIEW === "quad" || VIEW === "assets" ? "neutral" : VIEW,
+    targetCanvas: outCanvas,
+    enabled: USE_POST,
+  });
+
+  window.STUDIO_OUTPUT_CANVAS = outCanvas;
+  window.STUDIO_POST_WEBGL2 = post.isWebGL2;
+
+  // Sub-panel dimensions for 2x2 quad showcase
+  const PW = 960, PH = 540;
+  const wood = new window.WoodcutRenderer(PW, PH);
+  const feltBuf = R.createOffscreen(PW, PH);
+  const felt = new window.FeltRenderer(feltBuf.ctx, PW, PH);
+  const hdp = new window.HDPixelRenderer(PW, PH, { pixelScale: 4 });
+  const bp = new window.BlueprintRenderer(PW, PH, { gridStep: 18 });
+
+  // Pre-bake HD-2D sky + seamless city strip + foreground harbor pier
+  const hdSky = hdp.createPixelLayer(hdp.pw, Math.ceil(PH * 0.68 / hdp.pixelScale));
+  hdp.fillBayerSky(hdSky, ["#070C1B", "#0E1A36", "#182D56", "#274372"]);
+  hdSky.circle(hdp.pw - 44, 24, 11, "#FFF2C2");
+  hdSky.circle(hdp.pw - 47, 22, 3, "#E4CC8E");
+
+  const hdStrip = hdp.createPixelLayer(280, 62);
+  const rngHd = R.makeRng(4041);
+  let sx = 0;
+  while (sx < 268) {
+    const bw = 10 + Math.floor(rngHd() * 16);
+    const bh = 18 + Math.floor(rngHd() * 38);
+    hdStrip.px(sx, 62 - bh, bw, bh, "#101B32");
+    hdStrip.px(sx, 62 - bh, bw, 1, "#2A4472");
+    for (let wy = 5; wy < bh - 5; wy += 4) {
+      for (let wx = 2; wx < bw - 2; wx += 4) {
+        if (rngHd() < 0.34) hdStrip.px(sx + wx, 62 - bh + wy, 2, 2, rngHd() > 0.35 ? "#FFD078" : "#FF8A54");
+      }
+    }
+    sx += bw + 2;
+  }
+
+  const hdPier = hdp.createPixelLayer(hdp.pw, Math.ceil(PH * 0.68 / hdp.pixelScale));
+  hdPier.px(0, hdPier.ph - 10, hdPier.pw, 4, "#462D23");
+  hdPier.px(0, hdPier.ph - 10, hdPier.pw, 1, "#82553E");
+  hdPier.px(52, hdPier.ph - 10, 68, 2, "#E6A84E");
+  for (let px = 14; px < hdPier.pw; px += 34) hdPier.px(px, hdPier.ph - 6, 4, 6, "#1E1515");
+  // Pier lantern house
+  hdPier.px(64, hdPier.ph - 36, 44, 26, "#2A1F25");
+  hdPier.px(58, hdPier.ph - 42, 56, 6, "#1D2E46");
+  hdPier.px(62, hdPier.ph - 46, 48, 4, "#314B6E");
+  hdPier.px(72, hdPier.ph - 30, 18, 13, "#FFE38E");
+  hdPier.px(95, hdPier.ph - 29, 9, 19, "#FFB84D");
+  hdPier.px(56, hdPier.ph - 33, 4, 6, "#E34A2A");
+  hdPier.px(110, hdPier.ph - 33, 4, 6, "#E34A2A");
+
+  // Reusable Stage-2 Asset Registry (demonstrating 100% locked craft across shots!)
+  const assets = new RIG.AssetRegistry();
+  assets.register("ik_cyclist", {
+    label: "2-Bone IK 骑行机械鸟骨架",
+    category: "CHARACTER RIG",
+    bounds: [320, 260],
+    draw(c, state) {
+      const t = state.t ?? 0.5;
+      const crank = RIG.evalCrankPedal(0, 48, 26, t * 4.2, -0.05);
+      const ik = RIG.solveTwoBoneIK(-12, -26, crank.x, crank.y, 48, 46, 1);
+      // Wheels
+      c.strokeStyle = "#F2EFE9"; c.lineWidth = 4;
+      c.beginPath(); c.arc(-78, 56, 36, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(78, 56, 36, 0, Math.PI * 2); c.stroke();
+      // Frame
+      c.strokeStyle = "#F0A83C"; c.lineWidth = 5; c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-78, 56); c.lineTo(0, 48); c.lineTo(60, -10); c.lineTo(-22, -16); c.closePath();
+      c.moveTo(78, 56); c.lineTo(54, -26);
+      c.stroke();
+      // Sculpted torso
+      R.drawLitShape(c, cc => { cc.beginPath(); cc.ellipse(-18, -50, 34, 24, -0.25, 0, Math.PI * 2); }, {
+        litColor: "#FAF3E4", midColor: "#DDD0BA", shadowColor: "#756758", cx: -18, cy: -50, gradSpan: 45,
+      });
+      // Vestibular stabilized head + beak
+      const stab = RIG.vestibularStabilize(-0.08, Math.sin(t * 6) * 2.5, t);
+      c.save(); c.translate(6, -78 + stab.headOffsetY); c.rotate(stab.headAngle);
+      R.drawLitShape(c, cc => { cc.beginPath(); cc.arc(0, 0, 17, 0, Math.PI * 2); }, {
+        litColor: "#FFF9EE", midColor: "#E6DAC4", shadowColor: "#7B6E5F", gradSpan: 24,
+      });
+      c.fillStyle = "#F0A83C";
+      c.beginPath(); c.moveTo(12, -5); c.lineTo(52, 2); c.quadraticCurveTo(32, 18, 12, 8); c.closePath(); c.fill();
+      c.fillStyle = "#161B22"; c.beginPath(); c.arc(6, -3, 2.8, 0, Math.PI * 2); c.fill();
+      c.restore();
+      // Wind scarf ribbon
+      const scarf = RIG.evalWindRibbon(-30, -64, t, { segments: 10, segLen: 10, amp: 10 });
+      RIG.traceRibbonPath(c, scarf, 8);
+      c.fillStyle = "#D94432"; c.fill();
+      // Articulated 2-bone IK leg
+      RIG.traceTaperedLimb(c, ik.root.x, ik.root.y, ik.joint.x, ik.joint.y, 8, 5.5);
+      c.fillStyle = "#E89938"; c.fill();
+      RIG.traceTaperedLimb(c, ik.joint.x, ik.joint.y, ik.end.x, ik.end.y, 5.5, 4);
+      c.fillStyle = "#C97524"; c.fill();
+    },
+  });
+  assets.register("woodcut_lantern", {
+    label: "木刻灯塔与光束原语",
+    category: "WOODCUT PROP",
+    cardBg: "#E6D9BE",
+    bounds: [220, 260],
+    draw(c) {
+      wood.fillContourHatch(c, cc => {
+        cc.beginPath(); cc.moveTo(-36, 90); cc.lineTo(-20, -70); cc.lineTo(20, -70); cc.lineTo(36, 90); cc.closePath();
+      }, { x: -38, y: -72, w: 76, h: 164 }, { shadowSide: "right", spacing: 5.5, seed: 7101 });
+      c.fillStyle = wood.pal.vermilion; c.fillRect(-26, -15, 52, 22);
+      c.fillStyle = wood.pal.ink; c.fillRect(-32, -78, 64, 9);
+      c.beginPath(); c.moveTo(-22, -98); c.quadraticCurveTo(0, -124, 22, -98); c.closePath(); c.fill();
+      c.fillStyle = wood.pal.vermilion; c.beginPath(); c.arc(0, -88, 7, 0, Math.PI * 2); c.fill();
+    },
+  });
+  assets.register("felt_balloon", {
+    label: "羊毛毡缝线热气球",
+    category: "FELT PROP",
+    bounds: [220, 260],
+    draw(c) {
+      const env = cc => {
+        cc.beginPath();
+        cc.moveTo(-26, 46); cc.bezierCurveTo(-74, 8, -78, -56, -42, -88);
+        cc.bezierCurveTo(-16, -108, 16, -108, 42, -88);
+        cc.bezierCurveTo(78, -56, 74, 8, 26, 46); cc.closePath();
+      };
+      felt.drawPlushFelt(c, env, "terracotta", {
+        stitchColor: "rgba(255,246,225,0.75)",
+        stitchPathFn: cc => { cc.beginPath(); cc.moveTo(-64, -18); cc.lineTo(64, -18); },
+        stitchW: 3, shadowBlur: 18,
+      });
+      felt.drawPlushFelt(c, cc => { cc.beginPath(); cc.roundRect(-22, 66, 44, 34, 6); }, "bark", { shadowBlur: 10 });
+      felt.drawWoodButton(c, 0, -96, 12, { threadColor: "#F7F0E3", rot: 0.35 });
+    },
+  });
+  assets.register("bp_gear_pair", {
+    label: "精准啮合渐开线齿轮组",
+    category: "BLUEPRINT RIG",
+    cardBg: "#0D2C50",
+    bounds: [300, 240],
+    draw(c, state) {
+      const w0 = (state.t ?? 0.5) * 0.85;
+      const g1 = { cx: -46, cy: 0, rPitch: 72, teeth: 18, rot: w0 };
+      const g2 = window.BlueprintRenderer.calcMeshingGear(g1, 12, 0);
+      bp.drawInvoluteGear(c, g1.cx, g1.cy, g1.rPitch, g1.teeth, g1.rot, 1.0, { color: "#EAF6FF", detailed: true });
+      bp.drawInvoluteGear(c, g2.cx, g2.cy, g2.rPitch, g2.teeth, g2.rot, 1.0, { color: "#FFB84D", detailed: false });
+    },
+  });
+
+  // 4 Quadrant Painters (each strictly bound to its own Style SDK!)
+  function paintWoodcutPanel(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    const { ts } = wood.boilTime(t);
+    wood.drawPaperBase(c);
+    const plate = { x: 28, y: 26, w: PW - 56, h: PH - 108 };
+    c.save();
+    c.beginPath(); c.rect(plate.x, plate.y, plate.w, plate.h); c.clip();
+    wood.drawSdfHatchedSky(c, plate, [
+      { type: "halo", x: 250, y: 155, innerR: 48, outerR: 135 },
+      { type: "beam", x: 745, y: 175, angle: Math.PI + Math.sin(ts * 0.9) * 0.14 + 0.06, halfSpread: 0.15, maxDist: 560 },
+    ], { rowStep: 5.6, colStep: 6, topThick: 4.6, botThick: 3.1 });
+
+    // Engraved Sun
+    c.save(); c.translate(250, 155); c.rotate(ts * 0.1);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      wood.drawGougeLine(c, Math.cos(a) * 44, Math.sin(a) * 44, Math.cos(a) * (i % 2 ? 64 : 76), Math.sin(a) * (i % 2 ? 64 : 76), 2.8, wood.pal.ink, 5100 + i);
+    }
+    c.fillStyle = wood.pal.parchment; c.beginPath(); c.arc(0, 0, 42, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = wood.pal.ink; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = wood.pal.vermilion; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 32, 0, Math.PI * 2); c.stroke();
+    c.restore();
+
+    wood.drawEngravedCloud(c, 520 - ts * 14, 110, 0.72, 5200);
+    // Lighthouse on right
+    c.save(); c.translate(745, 270); c.scale(0.95, 0.95);
+    assets.get("woodcut_lantern").draw(c, { t });
+    c.restore();
+
+    wood.drawEngravedWaveBand(c, plate, 336, 11, 0.018, ts * 1.5, { dark: false, rows: 6 });
+    wood.drawEngravedWaveBand(c, plate, 382, 13, 0.015, -ts * 1.9, { dark: true, rows: 6 });
+    wood.applyInkGrain(c, t);
+    c.restore();
+
+    c.strokeStyle = wood.pal.ink; c.lineWidth = 4; c.strokeRect(plate.x, plate.y, plate.w, plate.h);
+    wood.drawStoneSeal(c, PW - 72, PH - 62, "木刻", "引擎", { size: 64 });
+    wood.drawSubtitle(c, "木刻渲染 SDK · 全 SDF 排线光束", { y: PH - 42, fontSize: 23 });
+    targetCtx.drawImage(buf.canvas, 0, 0);
+  }
+
+  function paintFeltPanel(targetCtx, t) {
+    const c = feltBuf.ctx;
+    const { ts, jx, jy } = felt.stopMotion(t, 1.8);
+    felt.drawBackdrop(c, "skyBlue");
+
+    // Rolling oatmeal & sage hills
+    felt.drawPlushFelt(c, cc => {
+      cc.beginPath(); cc.moveTo(-20, PH + 20); cc.lineTo(-20, 330);
+      cc.quadraticCurveTo(260, 270, 560, 345); cc.quadraticCurveTo(800, 395, PW + 20, 320);
+      cc.lineTo(PW + 20, PH + 20); cc.closePath();
+    }, "oatmeal", {
+      stitchColor: "rgba(155,130,100,0.68)",
+      stitchPathFn: cc => { cc.beginPath(); cc.moveTo(-10, 342); cc.quadraticCurveTo(260, 282, 560, 357); cc.quadraticCurveTo(800, 407, PW + 10, 332); },
+      stitchW: 3, shadowBlur: 18,
+    });
+    felt.drawPlushFelt(c, cc => {
+      cc.beginPath(); cc.moveTo(-20, PH + 20); cc.lineTo(-20, 415);
+      cc.quadraticCurveTo(360, 360, 740, 425); cc.lineTo(PW + 20, 405);
+      cc.lineTo(PW + 20, PH + 20); cc.closePath();
+    }, "sage", {
+      stitchColor: "rgba(244,236,220,0.60)",
+      stitchPathFn: cc => { cc.beginPath(); cc.moveTo(-10, 427); cc.quadraticCurveTo(360, 372, 740, 437); },
+      stitchW: 3, shadowBlur: 18,
+    });
+
+    // Hot-air balloon asset + animated twisted crimson yarn
+    c.save(); c.translate(275 + Math.sin(ts * 1.1) * 16 + jx, 195 + Math.cos(ts * 1.3) * 10 + jy); c.scale(0.95, 0.95);
+    assets.get("felt_balloon").draw(c, { t: ts });
+    c.restore();
+
+    const yarnPts = [];
+    for (let i = 0; i <= 26; i++) {
+      const u = i / 26;
+      yarnPts.push([R.lerp(420, 860, u), 340 + Math.sin(u * Math.PI * 2.2) * 52]);
+    }
+    const prog = R.clamp((ts % 4.0) / 3.2, 0.15, 1.0);
+    const tip = felt.drawTwistedYarn(c, yarnPts, prog, { thickness: 11 });
+    if (tip && prog < 0.98) felt.drawMetallicNeedle(c, tip.x + 12, tip.y - 2, tip.ang, 0.65);
+
+    felt.drawWoodButton(c, 845, 118, 28, { rot: ts * 0.4 });
+    felt.drawSubtitle(c, "羊毛毡 SDK · 绒毛纤维与捻线定格", { y: PH - 48, fontSize: 23 });
+    targetCtx.drawImage(feltBuf.canvas, PW, 0);
+  }
+
+  function paintHDPixelPanel(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    hdp.blitLayer(c, hdSky, 0, 0);
+    hdp.blitParallaxStrip(c, hdStrip, 28, t, 128);
+    R.drawAtmosphericHaze(c, PW, 250, 360, "#23406E", 0.50);
+    const drift = Math.sin(t * 0.9) * 6;
+    hdp.blitLayer(c, hdPier, drift, 0);
+    hdp.drawWaterReflection(c, 362, PH - 362, t, { bandPx: 4, rippleAmp: 5.5, alpha: 0.60 });
+
+    // Volumetric moon & lantern light cones
+    hdp.drawVolumetricHalo(c, (hdp.pw - 44) * 4, 24 * 4, 16, 175, "#FFF0C2", 0.40);
+    const pulse = 1 + Math.sin(t * 4.2) * 0.06;
+    hdp.drawVolumetricCone(c, drift + 58 * 4, 240, 12, 72, 130, { color: "#FFC65C", alpha: 0.36 * pulse, blurPx: 16 });
+    hdp.drawVolumetricCone(c, drift + 112 * 4, 240, 12, 72, 130, { color: "#FFC65C", alpha: 0.36 * pulse, blurPx: 16 });
+    hdp.drawVolumetricHalo(c, drift + 84 * 4, 255, 12, 140 * pulse, "#FFC458", 0.36);
+
+    hdp.drawSubtitle(c, "HD-2D 像素 SDK · 60fps 亚像素倒影与体积光", { y: PH - 46, fontSize: 22 });
+    targetCtx.drawImage(buf.canvas, 0, PH);
+  }
+
+  function paintBlueprintPanel(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    bp.drawPaperBase(c);
+    bp.drawIsoBorder(c, { left: "DWG AGY-V3 // IK + GEAR KINEMATICS", right: "SCALE 1:1" });
+
+    // Left: Mathematically exact meshing gear train via BlueprintRenderer.calcMeshingGear
+    const w0 = t * 0.72;
+    const gx = 248, gy = 264;
+    const mainGear = { cx: gx, cy: gy, rPitch: 92, teeth: 20, rot: w0 };
+    const subGear = window.BlueprintRenderer.calcMeshingGear(mainGear, 12, 0);
+    bp.drawCenterline(c, 72, gy, 440, gy);
+    bp.drawCenterline(c, gx, 118, gx, 405);
+    bp.drawInvoluteGear(c, mainGear.cx, mainGear.cy, mainGear.rPitch, mainGear.teeth, mainGear.rot, 1.0, { color: bp.pal.white, detailed: true });
+    bp.drawInvoluteGear(c, subGear.cx, subGear.cy, subGear.rPitch, subGear.teeth, subGear.rot, 1.0, { color: bp.pal.amber, detailed: false });
+    bp.drawDimension(c, gx - 92, 132, gx + 92, 132, "Ø 184.0 mm", 1.0);
+
+    // Right: Live 2-Bone IK + Terrain + Vestibular + Wind Scarf demo inside Blueprint!
+    const terrainFn = x => 378 + Math.sin(x * 0.015 + t * 2.4) * 18;
+    c.strokeStyle = bp.pal.cyan; c.lineWidth = 2.0;
+    c.beginPath();
+    for (let x = 505; x <= 905; x += 8) {
+      const y = terrainFn(x);
+      x === 505 ? c.moveTo(x, y) : c.lineTo(x, y);
+    }
+    c.stroke();
+
+    const contact = RIG.sampleWheelContact(terrainFn, 635, 135, 32, t);
+    c.save();
+    c.translate(contact.midCenter.x, contact.midCenter.y - 36);
+    c.rotate(contact.pitch);
+    c.scale(0.84, 0.84);
+    assets.get("ik_cyclist").draw(c, { t });
+    c.restore();
+
+    bp.drawCalloutLeader(c, contact.midCenter.x + 12, contact.midCenter.y - 96, 800, 140, 900, "2-BONE IK + RIBBON", "ZERO DRIFT f(t)", 1.0);
+    bp.drawSubtitle(c, "蓝图 SDK + RIG 骨架物理引擎 · 精确啮合与 IK 联动", { y: PH - 46, fontSize: 22 });
+    targetCtx.drawImage(buf.canvas, PW, PH);
+  }
+
+  window.qcReady = () => fontsReadyPromise;
+
+  window.renderFrame = function (fi) {
+    const t = fi / FPS;
+    ctx.clearRect(0, 0, W, H);
+
+    if (VIEW === "assets") {
+      assets.renderAssetSheet(ctx, W, H, {
+        title: "STAGE-2 ASSET SHEET VERIFICATION  //  UNIFIED RIGS & STYLE PROPS",
+        state: { t },
+        cols: 2,
+      });
+    } else {
+      paintWoodcutPanel(ctx, t);
+      paintFeltPanel(ctx, t);
+      paintHDPixelPanel(ctx, t);
+      paintBlueprintPanel(ctx, t);
+
+      // Clean architectural quad divider hairlines
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(PW, 0); ctx.lineTo(PW, H);
+      ctx.moveTo(0, PH); ctx.lineTo(W, PH);
+      ctx.stroke();
+
+      // Subtle top badge showing live WebGL2 status
+      ctx.fillStyle = "rgba(10,14,22,0.82)";
+      ctx.fillRect(W * 0.5 - 235, 10, 470, 32);
+      ctx.strokeStyle = "rgba(240,168,60,0.75)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(W * 0.5 - 235, 10, 470, 32);
+      ctx.fillStyle = "#F2EFE9";
+      ctx.font = `700 15px ${R.FONTS.mono}`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`STUDIO v3.0 SDK  ·  WEBGL2 POST-FX: ${post.isWebGL2 && USE_POST ? "ON" : "OFF"}  ·  f${fi}`, W * 0.5, 26);
+    }
+
+    post.render(srcCanvas, fi);
+  };
+
+  // Render frame 0 on interactive open
+  fontsReadyPromise.then(() => window.renderFrame(30));
+})();
+</script>
+</body>
+</html>

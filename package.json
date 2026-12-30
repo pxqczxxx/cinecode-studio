@@ -1,0 +1,14 @@
+{
+  "name": "cinecode-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Portable AI-agent video production framework (Canvas2D/WebGL2 renderers, QC pack, Node capture/assemble helpers).",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "node --check engine/env_paths.mjs && node --check engine/fast_capture.mjs && node --check engine/fast_assemble.mjs && node --check engine/parallel_tts.mjs && node --check renderers/common.js && node --check renderers/webgl_post.js && node --check core/rig_kit.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #07 v2 — Authentic Vintage Newspaper & Collage Zine</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#1B1714; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const S = window.STUDIO;
+
+// 1. Pre-baked Warm Top-Lit Dark Kraft Cutting Desk + Subtle Vignette
+const deskC = document.createElement("canvas");
+deskC.width = W; deskC.height = H;
+S.drawPaperTexture(deskC.getContext("2d"), W, H, "#221D19", 7701, 0.32);
+const dCtx = deskC.getContext("2d");
+dCtx.strokeStyle = "rgba(242,232,212,0.05)"; dCtx.lineWidth = 1;
+for (let x = 0; x < W; x += 60) { dCtx.beginPath(); dCtx.moveTo(x, 0); dCtx.lineTo(x, H); dCtx.stroke(); }
+for (let y = 0; y < H; y += 60) { dCtx.beginPath(); dCtx.moveTo(0, y); dCtx.lineTo(W, y); dCtx.stroke(); }
+const topSpot = dCtx.createRadialGradient(W * 0.48, H * 0.35, 80, W * 0.5, H * 0.45, H * 0.72);
+topSpot.addColorStop(0, "rgba(255,238,204,0.12)"); topSpot.addColorStop(1, "rgba(8,6,5,0.62)");
+dCtx.fillStyle = topSpot; dCtx.fillRect(0, 0, W, H);
+
+// 2. Pre-baked Authentic Dense Micro-Printed Vintage Newspaper Page (ZERO grey skeleton bars!)
+const newsC = document.createElement("canvas");
+newsC.width = 900; newsC.height = 1040;
+const nCtx = newsC.getContext("2d");
+S.drawPaperTexture(nCtx, 900, 1040, "#EAE0C9", 7702, 0.16);
+// Aged fold crease across center of newspaper
+const creaseG = nCtx.createLinearGradient(0, 500, 0, 540);
+creaseG.addColorStop(0, "rgba(50,38,24,0)"); creaseG.addColorStop(0.5, "rgba(50,38,24,0.16)"); creaseG.addColorStop(1, "rgba(255,250,240,0.18)");
+nCtx.fillStyle = creaseG; nCtx.fillRect(0, 500, 900, 40);
+
+// Masthead & date folio
+nCtx.fillStyle = "#1E1B18"; nCtx.font = "900 54px Georgia, 'Times New Roman', serif"; nCtx.textAlign = "center";
+nCtx.fillText("THE DAILY CHRONICLE", 450, 82);
+nCtx.fillRect(40, 100, 820, 4); nCtx.fillRect(40, 109, 820, 1.5);
+nCtx.font = "600 15px Georgia, serif"; nCtx.fillStyle = "#4A4238";
+nCtx.textAlign = "left";  nCtx.fillText("VOL. XLII — NO. 1899", 44, 130);
+nCtx.textAlign = "center";nCtx.fillText("VIENNA · PARIS · LONDON EDITION", 450, 130);
+nCtx.textAlign = "right"; nCtx.fillText("PRICE TWO PENCE", 856, 130);
+nCtx.fillRect(40, 140, 820, 1.5);
+
+// Real dense 3-column printed newspaper typography + drop-cap + subheadings!
+const copyLines = [
+  "IN THE QUIET HOURS AFTER", "MIDNIGHT, THE PRESSES ROLL", "WITH FRESH INK AND PAPER", "CUTTINGS FROM ARCHIVES.",
+  "EACH FRAGMENT CARRIES THE", "GRAIN OF COTTON PULP, THE", "SLIGHT MISREGISTRATION OF", "LEAD TYPE, AND THE WARMTH",
+  "OF HAND-TORN EDGES TAPED", "ONTO AN EDITOR'S DESK.", "MODERN VISUAL STORYTELLING", "FINDS RENEWED ENERGY WHEN",
+  "ANALOG PRINT CRAFTSMANSHIP", "MEETS DETERMINISTIC MOTION.", "THE EYE NATURALLY PAUSES", "AT TACTILE CONTRASTS:",
+  "COARSE HALFTONE SCREENS,", "BOLD VERMILION STAMPS, AND", "STAGGERED STOP-MOTION CUTS", "THAT BREATHE WITH HUMAN",
+  "RHYTHM RATHER THAN STERILE", "DIGITAL INTERPOLATION.", "ARCHIVAL NOTES CONFIRM A", "RISING TIDE OF MIXED-MEDIA",
+  "ZINE AESTHETICS ACROSS", "CONTEMPORARY FILMMAKING", "AND INDEPENDENT ESSAYS."
+];
+// Column vertical dividers
+nCtx.strokeStyle = "rgba(42,36,30,0.32)"; nCtx.lineWidth = 1.2;
+nCtx.beginPath(); nCtx.moveTo(312, 158); nCtx.lineTo(312, 990); nCtx.moveTo(588, 158); nCtx.lineTo(588, 990); nCtx.stroke();
+
+for (let col = 0; col < 3; col++) {
+  const cx = 44 + col * 276;
+  nCtx.fillStyle = "#221E1A";
+  nCtx.font = "900 20px Georgia, serif"; nCtx.textAlign = "left";
+  nCtx.fillText(["PRINT & MOTION", "ARCHIVAL STUDY", "THE NEW ZINE"][col], cx, 182);
+  nCtx.fillRect(cx, 190, 248, 2);
+
+  // Drop cap in column 0
+  if (col === 0) {
+    nCtx.fillStyle = "#1E1B18"; nCtx.fillRect(cx, 202, 46, 52);
+    nCtx.fillStyle = "#EAE0C9"; nCtx.font = "900 40px Georgia, serif"; nCtx.textAlign = "center";
+    nCtx.fillText("T", cx + 23, 242);
+    nCtx.textAlign = "left";
+  }
+
+  nCtx.fillStyle = "rgba(34,30,26,0.78)";
+  nCtx.font = "500 14.5px Georgia, 'Times New Roman', serif";
+  for (let row = 0; row < 32; row++) {
+    const line = copyLines[(row + col * 7) % copyLines.length];
+    const indent = (col === 0 && row < 3) ? 54 : 0;
+    nCtx.fillText(line, cx + indent, 218 + row * 24);
+  }
+}
+
+// 3. Pre-baked Authentic Multi-Tone Halftone Vintage Engraving Clipping (Replaces flat vector eye!)
+const photoC = document.createElement("canvas");
+photoC.width = 420; photoC.height = 330;
+const phCtx = photoC.getContext("2d");
+phCtx.fillStyle = "#1A1614"; phCtx.fillRect(0, 0, 420, 330);
+// High-contrast vintage architectural observatory dome + eclipse halftone print!
+const lumAt = (x, y) => {
+  const cx = 210, cy = 148;
+  // Bright eclipse corona behind observatory dome
+  const dSun = Math.hypot(x - cx, y - 108);
+  let lum = Math.max(0.08, 1.0 - dSun / 210);
+  if (dSun < 54) lum = 0.08; // Dark eclipse disc!
+  else if (dSun < 66) lum = 1.0; // Blazing corona ring!
+  // Classical observatory dome silhouette in lower foreground
+  const dDome = Math.hypot(x - cx, y - 285);
+  if (y > 265 || dDome < 95) lum = 0.14;
+  if (dDome < 95 && dDome > 86 && y < 275) lum = 0.78; // Rim light on dome!
+  // Slit in observatory dome
+  if (Math.abs(x - cx) < 9 && y > 195 && y < 270) lum = 0.92;
+  return S.clamp(lum, 0, 1);
+};
+// True variable-radius duotone halftone printing screen (warm cream/vermilion dots on ink!)
+for (let py = 4; py < 330; py += 7) {
+  for (let px = 4; px < 420; px += 7) {
+    const l = lumAt(px, py);
+    const r = l * 3.8;
+    if (r > 0.4) {
+      phCtx.fillStyle = l > 0.72 ? "#F5E4BE" : "#D66534";
+      phCtx.beginPath(); phCtx.arc(px + ((py % 14 === 0) ? 3.5 : 0), py, r, 0, Math.PI * 2); phCtx.fill();
+    }
+  }
+}
+
+// 4. High-Frequency Fibrous Torn Paper Helper + Serrated Masking Tape + Vintage Postage Stamp
+function drawTornPaper(c, x, y, w, h, rot, fillCol, seed, drawInner) {
+  const r = S.makeRng(seed);
+  c.save(); c.translate(x, y); c.rotate(rot);
+  const pathFn = cc => {
+    cc.beginPath(); cc.moveTo(-w/2, -h/2);
+    for (let tx = -w/2 + 9; tx < w/2; tx += 9) cc.lineTo(tx, -h/2 + (r() - 0.5) * 7.5);
+    cc.lineTo(w/2, -h/2);
+    for (let ty = -h/2 + 9; ty < h/2; ty += 9) cc.lineTo(w/2 + (r() - 0.5) * 7.5, ty);
+    cc.lineTo(w/2, h/2);
+    for (let tx = w/2 - 9; tx > -w/2; tx -= 9) cc.lineTo(tx, h/2 + (r() - 0.5) * 7.5);
+    cc.lineTo(-w/2, h/2);
+    for (let ty = h/2 - 9; ty > -h/2; ty -= 9) cc.lineTo(-w/2 + (r() - 0.5) * 7.5, ty);
+    cc.closePath();
+  };
+  // Layered contact + lifted-corner drop shadow
+  c.shadowColor = "rgba(0,0,0,0.52)"; c.shadowBlur = 24; c.shadowOffsetX = 9; c.shadowOffsetY = 15;
+  pathFn(c); c.fillStyle = fillCol; c.fill();
+  c.shadowColor = "transparent";
+  // White torn pulp inner edge
+  c.strokeStyle = "rgba(255,250,238,0.72)"; c.lineWidth = 3.2; c.stroke();
+
+  if (drawInner) {
+    c.save(); pathFn(c); c.clip();
+    drawInner(c, w, h);
+    // Subtle paper fiber noise on colored slips too!
+    const nr = S.makeRng(seed + 55);
+    for (let i = 0; i < 420; i++) {
+      c.fillStyle = nr() > 0.5 ? "rgba(255,250,240,0.06)" : "rgba(20,15,10,0.08)";
+      c.fillRect((nr() - 0.5) * w, (nr() - 0.5) * h, 1.5 + nr() * 3, 1.5);
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
+// Serrated-End Translucent Masking Tape (锯齿撕口美纹纸胶带!)
+function drawSerratedTape(c, x, y, w, h, rot) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.beginPath();
+  c.moveTo(-w/2, -h/2); c.lineTo(w/2, -h/2);
+  // Right serrated tear edge
+  for (let ty = -h/2 + 5; ty < h/2; ty += 6) c.lineTo(w/2 + ((ty % 12 < 6) ? 5 : -2), ty);
+  c.lineTo(w/2, h/2); c.lineTo(-w/2, h/2);
+  // Left serrated tear edge
+  for (let ty = h/2 - 5; ty > -h/2; ty -= 6) c.lineTo(-w/2 - ((ty % 12 < 6) ? 5 : -2), ty);
+  c.closePath();
+  c.shadowColor = "rgba(0,0,0,0.22)"; c.shadowBlur = 6; c.shadowOffsetY = 3;
+  c.fillStyle = "rgba(235, 220, 178, 0.74)"; c.fill();
+  c.shadowColor = "transparent";
+  // Subtle wrinkle streaks
+  c.strokeStyle = "rgba(255,252,240,0.28)"; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(-w*0.35, -h*0.2); c.lineTo(w*0.3, h*0.15); c.stroke();
+  c.restore();
+}
+
+// Vintage Perforated Postage Stamp Accent (邮票装饰)
+function drawPostageStamp(c, x, y, rot) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.shadowColor = "rgba(0,0,0,0.36)"; c.shadowBlur = 14; c.shadowOffsetY = 8;
+  c.fillStyle = "#F4ECE0"; c.fillRect(-52, -62, 104, 124);
+  c.shadowColor = "transparent";
+  c.fillStyle = "#22466B"; c.fillRect(-42, -52, 84, 104);
+  c.strokeStyle = "#F4ECE0"; c.lineWidth = 2; c.strokeRect(-36, -46, 72, 92);
+  c.fillStyle = "#F4ECE0"; c.font = "900 28px Georgia, serif"; c.textAlign = "center";
+  c.fillText("1899", 0, -6);
+  c.font = "700 13px Georgia, serif"; c.fillText("POSTAGE", 0, 26);
+  // Circular postmark ink cancelation stamp!
+  c.strokeStyle = "rgba(28,24,22,0.55)"; c.lineWidth = 2;
+  c.beginPath(); c.arc(28, 34, 24, 0, Math.PI * 2); c.stroke();
+  c.restore();
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+  const step = Math.floor(t * 12);
+  const ts = step / 12;
+  const jr = S.makeRng(7900 + step * 23);
+  const jRot = () => (jr() - 0.5) * 0.015;
+
+  // Z0: Top-Lit Cutting Desk
+  ctx.drawImage(deskC, 0, 0);
+
+  // Z1: Torn Vintage Real-Text Newspaper Sheet (positioned cleanly so NO dead void below!)
+  const pNews = S.ease.outQuart(S.invLerp(0.0, 0.35, ts));
+  drawTornPaper(ctx, 540 + (1 - pNews) * -380, 685, 890, 1030, -0.028 + jRot(), "#EAE0C9", 7101, (c, w, h) => {
+    c.drawImage(newsC, -w/2, -h/2, w, h);
+  });
+  drawSerratedTape(ctx, 175, 225, 165, 42, -0.48);
+  drawSerratedTape(ctx, 905, 210, 165, 42, 0.44);
+  drawPostageStamp(ctx, 885, 445, 0.14 + jRot());
+
+  // Z2: Authentic Halftone Duotone Eclipse Observatory Polaroid (Generous safe margin on caption!)
+  const pPic = S.ease.outBack(S.invLerp(0.45, 0.95, ts));
+  if (pPic > 0.01) {
+    ctx.save();
+    ctx.translate(490, 640 + (1 - pPic) * 140);
+    ctx.rotate(0.038 + jRot());
+    ctx.scale(S.lerp(0.65, 1.0, pPic), S.lerp(0.65, 1.0, pPic));
+    ctx.shadowColor = "rgba(0,0,0,0.48)"; ctx.shadowBlur = 26; ctx.shadowOffsetY = 14;
+    ctx.fillStyle = "#F5EFE2"; ctx.fillRect(-234, -188, 468, 426);
+    ctx.shadowColor = "transparent";
+    ctx.drawImage(photoC, -210, -165, 420, 330);
+    // Cleanly sized caption with >=10% side margins!
+    ctx.fillStyle = "#2A241E"; ctx.font = "italic 700 18px Georgia, serif"; ctx.textAlign = "center";
+    ctx.fillText("FIG. 07 — OBSERVATORY ECLIPSE ARCHIVE", 0, 204);
+    ctx.restore();
+    if (pPic > 0.85) drawSerratedTape(ctx, 485, 445, 160, 40, -0.06);
+  }
+
+  // Z3: Overlapping Editorial Cutout Slips breaking vertical stack! (Overlap right onto newspaper edge!)
+  const slips = [
+    { t0: 0.75, x: 295, y: 1035, w: 385, h: 104, rot: -0.065, bg: "#C94426", fg: "#FAF3E4", txt: "拼贴 · ZINE" },
+    { t0: 1.35, x: 745, y: 1065, w: 380, h: 102, rot: 0.055,  bg: "#161A1D", fg: "#F2C45A", txt: "定格 · 12FPS" },
+    { t0: 1.95, x: 525, y: 1205, w: 740, h: 112, rot: -0.018, bg: "#EBB844", fg: "#181A1C", txt: "撕纸肌理 · 强节奏叙事" },
+  ];
+  slips.forEach((sl, i) => {
+    const sp = S.ease.outBack(S.invLerp(sl.t0, sl.t0 + 0.32, ts));
+    if (sp <= 0.01) return;
+    ctx.save(); ctx.translate(sl.x, sl.y); ctx.scale(sp, sp);
+    drawTornPaper(ctx, 0, 0, sl.w, sl.h, sl.rot + jRot(), sl.bg, 7200 + i * 37, (c) => {
+      c.fillStyle = sl.fg;
+      c.font = "900 48px 'Noto Serif SC', 'Arial Black', sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(sl.txt, 0, 2);
+    });
+    ctx.restore();
+  });
+
+  // Hand-drawn vermilion marker arrow pointing from Polaroid down to Zine Headline
+  const arrP = S.ease.outCubic(S.invLerp(2.3, 2.9, ts));
+  if (arrP > 0.01) {
+    ctx.save();
+    ctx.strokeStyle = "#C94426"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(815, 760);
+    ctx.quadraticCurveTo(915, 865, S.lerp(815, 860, arrP), S.lerp(760, 965, arrP));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Z4: Elevated Lower Title Card (Lifted cleanly >=15% above bottom edge for Douyin/XHS safe zone!)
+  const hiP = S.ease.outCubic(S.invLerp(2.7, 4.1, ts));
+  drawTornPaper(ctx, 540, 1495, 920, 255, 0.012, "#F5EFE2", 7300, (c, w, h) => {
+    c.fillStyle = "#C84222"; c.font = "800 22px Georgia, monospace"; c.textAlign = "center";
+    c.fillText("STYLE LAB #07  ·  VINTAGE COLLAGE & ZINE STOP-MOTION", 0, -68);
+    c.fillStyle = "#181A1C"; c.font = "900 54px 'Noto Serif SC', serif";
+    c.fillText("复古报纸 · 杂志拼贴定格风", 0, 0);
+
+    // Authentic Multiply Highlighter Marker aligned directly over lower 80% of subtitle text!
+    if (hiP > 0.01) {
+      c.save();
+      c.globalCompositeOperation = "multiply";
+      c.fillStyle = "rgba(246, 206, 62, 0.78)";
+      c.beginPath();
+      c.moveTo(-340, 50);
+      c.lineTo(-340 + 680 * hiP, 46);
+      c.lineTo(-340 + 680 * hiP - 8, 82);
+      c.lineTo(-346, 84);
+      c.closePath(); c.fill();
+      c.restore();
+    }
+    c.fillStyle = "#221D18"; c.font = "700 26px 'Noto Serif SC', sans-serif";
+    c.fillText("真实报刊排字 · 网点剪报 · 锯齿胶带 · 手绘荧光", 0, 68);
+  });
+  drawSerratedTape(ctx, 125, 1385, 138, 38, -0.45);
+  drawSerratedTape(ctx, 955, 1595, 138, 38, -0.42);
+
+  // Top Header Strip (Lowered slightly into mobile safe zone)
+  ctx.fillStyle = "rgba(18,15,13,0.92)"; ctx.fillRect(0, 0, W, 92);
+  ctx.fillStyle = "#F2C45A"; ctx.font = "700 21px Georgia, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("ANTIGRAVITY STUDIO  //  COLLAGE ZINE", 44, 52);
+  ctx.fillStyle = "#D44828"; ctx.textAlign = "right";
+  ctx.fillText("12FPS TACTILE  ·  STYLE #07", W - 44, 52);
+};
+</script>
+</body>
+</html>

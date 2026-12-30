@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #01 v2 — Firewatch 7-Layer Atmospheric Silhouette Parallax</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#1B0906; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const S = window.STUDIO;
+const rng = S.makeRng(201699);
+
+// ================= 1. ORGANIC ASYMMETRIC PINE ARCHETYPES (No uniform Christmas trees!) =================
+function drawAsymmetricPine(c, x, baseY, h, w, seedIdx, sparse = false) {
+  const r = S.makeRng(1000 + seedIdx * 79);
+  const lean = (r() - 0.5) * 0.05;
+  // Slender visible trunk
+  c.fillRect(x - w * 0.055, baseY - h * 0.94, w * 0.11, h * 0.98);
+
+  const boughCount = sparse ? Math.floor(6 + r() * 4) : Math.floor(8 + r() * 5);
+  for (let i = 0; i < boughCount; i++) {
+    const f = i / (boughCount - 1); // 0 = top, 1 = bottom
+    const by = baseY - h * (0.96 - f * (sparse ? 0.72 : 0.84));
+    const bx = x + lean * h * (1 - f);
+    const spanL = w * (0.18 + f * 0.82) * (0.65 + r() * 0.65);
+    const spanR = w * (0.18 + f * 0.82) * (0.65 + r() * 0.65);
+    const droopL = (sparse ? 14 : 10) + r() * 14;
+    const droopR = (sparse ? 14 : 10) + r() * 14;
+    const thick = (sparse ? 10 : 18) + f * (sparse ? 12 : 20);
+
+    // Asymmetric drooping organic bough silhouette
+    c.beginPath();
+    c.moveTo(bx, by - thick * 0.45);
+    c.quadraticCurveTo(bx + spanR * 0.55, by + droopR * 0.15, bx + spanR, by + droopR);
+    c.quadraticCurveTo(bx + spanR * 0.45, by + thick * 0.65, bx, by + thick * 0.4);
+    c.quadraticCurveTo(bx - spanL * 0.45, by + thick * 0.65, bx - spanL, by + droopL);
+    c.quadraticCurveTo(bx - spanL * 0.55, by + droopL * 0.15, bx, by - thick * 0.45);
+    c.closePath();
+    c.fill();
+  }
+}
+
+function makeOrganicForest(count, xMin, xMax, yFn, hMin, hMax, wRatio, seedOffset, sparse = false) {
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    const x = S.lerp(xMin, xMax, i / (count - 1)) + (rng() - 0.5) * 36;
+    const h = hMin + rng() * (hMax - hMin);
+    arr.push({ x, y: yFn(x), h, w: h * wRatio * (0.72 + rng() * 0.48), seed: seedOffset + i, sparse });
+  }
+  return arr;
+}
+
+const farForest  = makeOrganicForest(52, 80, W + 40, x => 980 + Math.sin(x * 0.0055) * 38 + Math.cos(x * 0.013) * 18, 65, 145, 0.34, 100);
+const midForest  = makeOrganicForest(34, 100, W + 50, x => 1125 + Math.sin(x * 0.0048 + 1.1) * 48, 125, 240, 0.32, 300);
+const nearForest = makeOrganicForest(16, 120, W + 40, x => 1295 + Math.sin(x * 0.004 + 2.3) * 40, 175, 310, 0.30, 600);
+
+// ================= 2. SCULPTED ORGANIC RANGER SILHOUETTE (Multi-point Bezier + Rim Light) =================
+function drawSculptedRanger(c, x, y, sc) {
+  c.save();
+  c.translate(x, y); c.scale(sc, sc);
+
+  const traceBody = () => {
+    c.beginPath();
+    // Start at left boot heel on cliff ledge
+    c.moveTo(-18, 4);
+    c.lineTo(-22, -4); c.lineTo(-14, -46); c.lineTo(-17, -64);
+    // Jacket hem & curved hiking backpack on left back
+    c.lineTo(-24, -68);
+    c.bezierCurveTo(-39, -72, -42, -96, -37, -114); // lower/mid rucksack curve
+    c.bezierCurveTo(-34, -126, -24, -130, -14, -126); // rucksack top flap & sleeping roll
+    // Back of neck & cap
+    c.lineTo(-12, -132);
+    c.bezierCurveTo(-15, -144, -6, -153, 5, -152);
+    // Cap visor & face profile looking right toward sunset
+    c.lineTo(18, -147); c.lineTo(11, -143);
+    c.bezierCurveTo(13, -138, 12, -132, 7, -129);
+    // Raised right arm shading eyes
+    c.lineTo(15, -124);
+    c.bezierCurveTo(27, -126, 33, -134, 24, -142);
+    c.bezierCurveTo(21, -144, 16, -141, 18, -137);
+    c.lineTo(22, -133);
+    c.bezierCurveTo(17, -129, 13, -118, 18, -104); // jacket chest fold
+    c.bezierCurveTo(20, -88, 18, -74, 15, -62); // jacket waist & coat tail
+    // Right leg stepped slightly forward in sturdy boot
+    c.lineTo(22, -30); c.lineTo(26, -2); c.lineTo(34, 2); c.lineTo(16, 4);
+    c.lineTo(9, -30); c.lineTo(2, -52);
+    // Inner left leg back to left boot
+    c.lineTo(-4, -26); c.lineTo(-6, 4);
+    c.closePath();
+  };
+
+  // Subtle warm golden sunward rim-light (backlit edge!)
+  c.save();
+  c.translate(2.5, -1);
+  traceBody();
+  c.fillStyle = "rgba(253, 224, 141, 0.42)";
+  c.fill();
+  c.restore();
+
+  // Deep espresso silhouette body
+  traceBody();
+  c.fillStyle = "#190705";
+  c.fill();
+  c.restore();
+}
+
+// ================= 3. SOFT VOLUMETRIC SUNSET CLOUDS & ATMOSPHERIC HAZE BAND =================
+function drawSunsetClouds(c, scrollY, t) {
+  c.save();
+  c.translate(0, -scrollY * 0.09);
+  const clouds = [
+    { x: 240 + t * 5, y: 575, rx: 210, ry: 42, a: 0.24 },
+    { x: 350 + t * 4, y: 550, rx: 145, ry: 36, a: 0.28 },
+    { x: 820 - t * 4, y: 465, rx: 240, ry: 44, a: 0.20 },
+    { x: 690 - t * 3, y: 610, rx: 165, ry: 28, a: 0.26 },
+  ];
+  for (const cl of clouds) {
+    const g = c.createRadialGradient(cl.x, cl.y + cl.ry * 0.2, cl.ry * 0.2, cl.x, cl.y, cl.rx);
+    g.addColorStop(0, `rgba(255, 236, 165, ${cl.a})`);
+    g.addColorStop(0.55, `rgba(248, 186, 86, ${cl.a * 0.55})`);
+    g.addColorStop(1, "rgba(248, 170, 68, 0)");
+    c.fillStyle = g;
+    c.beginPath(); c.ellipse(cl.x, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+}
+
+function drawAtmosphericMist(c, yCenter, height, hexRgba, peakAlpha) {
+  const g = c.createLinearGradient(0, yCenter - height * 0.5, 0, yCenter + height * 0.5);
+  g.addColorStop(0.0, `rgba(${hexRgba}, 0)`);
+  g.addColorStop(0.48, `rgba(${hexRgba}, ${peakAlpha})`);
+  g.addColorStop(1.0, `rgba(${hexRgba}, 0)`);
+  c.fillStyle = g;
+  c.fillRect(0, yCenter - height * 0.5, W, height);
+}
+
+// ================= 4. ORGANIC SOARING BIRDS (Varied wingspan & silhouette) =================
+function drawSoaringBird(c, x, y, sc, wingAngle) {
+  c.save();
+  c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = "#B8591E";
+  c.beginPath();
+  c.moveTo(0, 2);
+  c.quadraticCurveTo(-9, -6 - wingAngle, -22, 3 + wingAngle * 0.6);
+  c.quadraticCurveTo(-11, -1 - wingAngle * 0.5, 0, 5);
+  c.quadraticCurveTo(11, -1 - wingAngle * 0.5, 22, 3 + wingAngle * 0.6);
+  c.quadraticCurveTo(9, -6 - wingAngle, 0, 2);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+// ================= 5. FIREWATCH LOOKOUT TOWER + HILLTOP PINES =================
+function drawLookoutTower(c, x, y, sc) {
+  c.save();
+  c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = "#D47522";
+  // Sloped lookout roof
+  c.beginPath(); c.moveTo(-42, -62); c.lineTo(0, -82); c.lineTo(42, -62); c.closePath(); c.fill();
+  // Cabin with bright warm interior window
+  c.fillRect(-26, -62, 52, 24);
+  c.fillStyle = "#FFF0B3"; c.fillRect(-19, -56, 38, 10);
+  c.fillStyle = "#D47522";
+  // Catwalk railing & stilts
+  c.fillRect(-38, -38, 76, 5);
+  c.strokeStyle = "#D47522"; c.lineWidth = 3.5;
+  c.beginPath();
+  c.moveTo(-22, -33); c.lineTo(-30, 16);
+  c.moveTo(22, -33);  c.lineTo(30, 16);
+  c.moveTo(-24, -20); c.lineTo(25, 4);
+  c.moveTo(24, -20);  c.lineTo(-25, 4);
+  c.stroke();
+  c.restore();
+}
+
+function drawRibbonBadge(c, cx, cy, w, h, text) {
+  c.save();
+  c.translate(cx, cy);
+  c.fillStyle = "#EFA53A";
+  c.beginPath();
+  c.moveTo(-w/2, -h/2); c.lineTo(w/2, -h/2);
+  c.lineTo(w/2 - 14, 0); c.lineTo(w/2, h/2);
+  c.lineTo(-w/2, h/2); c.lineTo(-w/2 + 14, 0);
+  c.closePath(); c.fill();
+  c.fillStyle = "#1E0906";
+  c.font = "800 21px 'Segoe UI', 'Arial Black', sans-serif";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(text, 0, 1);
+  c.restore();
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+  const p = S.clamp(t / DUR, 0, 1);
+  // Controlled cinematic parallax travel (210px max!) so Ranger & Sun ALWAYS stay cleanly framed!
+  const scroll = S.ease.inOutCubic(S.invLerp(0.05, 0.94, p)) * 210;
+
+  // Z0: Rich Golden-Apricot Sunset Sky
+  const skyG = ctx.createLinearGradient(0, 0, 0, 1180);
+  skyG.addColorStop(0.0, "#F09B32");
+  skyG.addColorStop(0.35, "#F9B84A");
+  skyG.addColorStop(0.68, "#FDE08B");
+  skyG.addColorStop(1.0, "#DF7A27");
+  ctx.fillStyle = skyG;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft sunset volumetric clouds
+  drawSunsetClouds(ctx, scroll, t);
+
+  // Glowing Sunset Sun Disc (stays >55% visible through entire 6s!)
+  const sunY = 670 - scroll * 0.08;
+  const halo = ctx.createRadialGradient(W * 0.5, sunY, 55, W * 0.5, sunY, 440);
+  halo.addColorStop(0, "rgba(255,252,226,0.95)");
+  halo.addColorStop(0.35, "rgba(255,222,135,0.44)");
+  halo.addColorStop(0.75, "rgba(248,175,70,0.12)");
+  halo.addColorStop(1, "rgba(248,175,70,0)");
+  ctx.fillStyle = halo; ctx.fillRect(0, sunY - 450, W, 900);
+
+  ctx.fillStyle = "#FFF5CA";
+  ctx.beginPath(); ctx.arc(W * 0.5, sunY, 112, 0, Math.PI * 2); ctx.fill();
+
+  // Organic soaring birds gliding gracefully in varied sizes
+  const birdSpecs = [
+    { x0: 410, y0: -26, sc: 0.72, spd: 20, ph: 0.2 },
+    { x0: 468, y0: -48, sc: 0.55, spd: 17, ph: 1.4 },
+    { x0: 530, y0: -18, sc: 0.85, spd: 23, ph: 2.6 },
+    { x0: 590, y0: -38, sc: 0.48, spd: 15, ph: 3.9 },
+  ];
+  for (const b of birdSpecs) {
+    drawSoaringBird(ctx, b.x0 + t * b.spd, sunY + b.y0 + Math.sin(t * 2.5 + b.ph) * 6, b.sc, Math.sin(t * 7.5 + b.ph) * 4.5);
+  }
+
+  // Authentic Bold Geometric Sans-Serif FIREWATCH Logo + Cleanly Masked Shield Crest (ZERO overlap on letters!)
+  ctx.save();
+  const titleY = 340 - scroll * 0.14;
+  ctx.strokeStyle = "#C2591F"; ctx.lineWidth = 10; ctx.lineJoin = "miter";
+  // Top half of shield crest above text
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5 - 66, titleY - 48);
+  ctx.lineTo(W * 0.5 - 66, titleY - 62);
+  ctx.lineTo(W * 0.5, titleY - 88);
+  ctx.lineTo(W * 0.5 + 66, titleY - 62);
+  ctx.lineTo(W * 0.5 + 66, titleY - 48);
+  ctx.stroke();
+  // Bottom half of shield crest cleanly below text
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5 - 58, titleY + 46);
+  ctx.lineTo(W * 0.5 - 52, titleY + 62);
+  ctx.lineTo(W * 0.5, titleY + 90);
+  ctx.lineTo(W * 0.5 + 52, titleY + 62);
+  ctx.lineTo(W * 0.5 + 58, titleY + 46);
+  ctx.stroke();
+  // Bold geometric sans-serif title
+  ctx.fillStyle = "#B84E1B";
+  ctx.font = "900 78px 'Arial Black', 'Segoe UI Black', 'Montserrat', sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("F I R E W A T C H", W * 0.5, titleY);
+  ctx.restore();
+
+  // Z1: Sculpted Multi-Ridge Distant Mountain + Lit/Shaded Rock Facets + Lookout Tower (speed 0.16x)
+  ctx.save();
+  ctx.translate(0, -scroll * 0.16);
+  // Base sunlit ochre mountain silhouette
+  ctx.fillStyle = "#E3872A";
+  ctx.beginPath();
+  ctx.moveTo(0, 1250); ctx.lineTo(0, 745);
+  ctx.lineTo(130, 700); ctx.lineTo(225, 725); ctx.lineTo(310, 695); ctx.lineTo(420, 765);
+  ctx.lineTo(545, 785); ctx.lineTo(665, 690); ctx.lineTo(750, 635); ctx.lineTo(815, 608);
+  ctx.lineTo(885, 535); ctx.lineTo(935, 520); ctx.lineTo(995, 558); ctx.lineTo(1080, 588);
+  ctx.lineTo(1080, 1250); ctx.closePath(); ctx.fill();
+  // Shaded rock facet on right face of peak (creates real sculptural mountain form!)
+  ctx.fillStyle = "#CC6D1E";
+  ctx.beginPath();
+  ctx.moveTo(935, 520); ctx.lineTo(910, 610); ctx.lineTo(845, 710);
+  ctx.lineTo(990, 810); ctx.lineTo(1080, 790); ctx.lineTo(1080, 588); ctx.lineTo(995, 558);
+  ctx.closePath(); ctx.fill();
+  // Tiny hilltop pines flanking watchtower
+  ctx.fillStyle = "#D47522";
+  drawAsymmetricPine(ctx, 892, 542, 34, 14, 11);
+  drawAsymmetricPine(ctx, 976, 552, 30, 13, 12);
+  drawLookoutTower(ctx, 934, 524, 0.58);
+  ctx.restore();
+
+  // Atmospheric golden haze band #1 between distant peak & valley
+  drawAtmosphericMist(ctx, 810 - scroll * 0.22, 200, "252, 206, 112", 0.36);
+
+  // Z2: Mid-Far Canyon Ridge + Shimmering Golden Sunset River (speed 0.28x)
+  ctx.save();
+  ctx.translate(0, -scroll * 0.28);
+  ctx.fillStyle = "#C75E1E";
+  ctx.beginPath();
+  ctx.moveTo(0, 1350); ctx.lineTo(0, 835);
+  ctx.lineTo(175, 785); ctx.lineTo(295, 815); ctx.lineTo(435, 845);
+  ctx.lineTo(595, 832); ctx.lineTo(760, 770); ctx.lineTo(935, 745); ctx.lineTo(1080, 775);
+  ctx.lineTo(1080, 1350); ctx.closePath(); ctx.fill();
+  // Sunset reflection river winding smoothly into valley mist
+  const rivG = ctx.createLinearGradient(510, 795, 510, 965);
+  rivG.addColorStop(0, "#FFF1B8"); rivG.addColorStop(0.65, "#F9C86B"); rivG.addColorStop(1, "rgba(249,200,107,0)");
+  ctx.fillStyle = rivG;
+  ctx.beginPath();
+  ctx.moveTo(526, 796); ctx.quadraticCurveTo(590, 835, 505, 875);
+  ctx.quadraticCurveTo(438, 912, 548, 965); ctx.lineTo(504, 972);
+  ctx.quadraticCurveTo(395, 914, 482, 870); ctx.quadraticCurveTo(548, 834, 510, 796);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // Atmospheric golden mist band #2 softening canyon floor
+  drawAtmosphericMist(ctx, 945 - scroll * 0.36, 190, "245, 165, 75", 0.34);
+
+  // Z3: Far Organic Pine Forest Ridge (speed 0.44x)
+  ctx.save();
+  ctx.translate(0, -scroll * 0.44);
+  ctx.fillStyle = "#A23D19";
+  ctx.beginPath();
+  ctx.moveTo(0, 1500); ctx.lineTo(0, 975);
+  for (let x = 0; x <= W; x += 36) ctx.lineTo(x, 980 + Math.sin(x * 0.0055) * 38 + Math.cos(x * 0.013) * 18);
+  ctx.lineTo(W, 1500); ctx.closePath(); ctx.fill();
+  for (const pt of farForest) drawAsymmetricPine(ctx, pt.x, pt.y + 18, pt.h, pt.w, pt.seed, false);
+  ctx.restore();
+
+  // Atmospheric warm amber haze band #3 separating far & mid forests!
+  drawAtmosphericMist(ctx, 1110 - scroll * 0.54, 185, "230, 120, 48", 0.32);
+
+  // Z4: Midground Deep Rust Pine Forest (speed 0.62x)
+  ctx.save();
+  ctx.translate(0, -scroll * 0.62);
+  ctx.fillStyle = "#6C2213";
+  ctx.beginPath();
+  ctx.moveTo(0, 1700); ctx.lineTo(0, 1120);
+  for (let x = 0; x <= W; x += 36) ctx.lineTo(x, 1125 + Math.sin(x * 0.0048 + 1.1) * 48);
+  ctx.lineTo(W, 1700); ctx.closePath(); ctx.fill();
+  for (const pt of midForest) drawAsymmetricPine(ctx, pt.x, pt.y + 22, pt.h, pt.w, pt.seed, false);
+  ctx.restore();
+
+  // Z5: Near Mahogany Pine Ridge + Tall Sparse Hero Pines + Clear Utility Pole & Swaying Wires (speed 0.82x)
+  ctx.save();
+  ctx.translate(0, -scroll * 0.82);
+  ctx.fillStyle = "#3C110B";
+  ctx.beginPath();
+  ctx.moveTo(0, 1950); ctx.lineTo(0, 1290);
+  for (let x = 0; x <= W; x += 36) ctx.lineTo(x, 1295 + Math.sin(x * 0.004 + 2.3) * 40);
+  ctx.lineTo(W, 1950); ctx.closePath(); ctx.fill();
+  for (const pt of nearForest) drawAsymmetricPine(ctx, pt.x, pt.y + 24, pt.h, pt.w, pt.seed, false);
+
+  // Iconic tall, sparse-branched hero conifer pine on mid-right (visible trunk & irregular boughs!)
+  drawAsymmetricPine(ctx, 685, 1365, 470, 132, 901, true);
+  drawAsymmetricPine(ctx, 995, 1330, 390, 115, 902, true);
+
+  // Crisp foreground-right Wooden Utility Pole + 3 Gracefully Swooping Telephone Wires!
+  const px = 865, pyTop = 945;
+  ctx.fillStyle = "#2E0C08";
+  ctx.beginPath();
+  ctx.moveTo(px - 6, pyTop); ctx.lineTo(px + 6, pyTop);
+  ctx.lineTo(px + 12, pyTop + 440); ctx.lineTo(px - 12, pyTop + 440);
+  ctx.closePath(); ctx.fill();
+  // Crossarms & glass insulators
+  ctx.fillRect(px - 58, pyTop + 26, 116, 10);
+  ctx.fillRect(px - 44, pyTop + 56, 88, 8);
+  [-48, -22, 22, 48].forEach(dx => ctx.fillRect(px + dx - 3, pyTop + 18, 6, 9));
+  // 3 clear swooping catenary wires extending cleanly off-frame right & down-left
+  const sway = Math.sin(t * 2.0) * 9;
+  ctx.strokeStyle = "#2E0C08"; ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(px - 48, pyTop + 22); ctx.quadraticCurveTo(640, pyTop + 145 + sway, 410, pyTop + 335);
+  ctx.moveTo(px + 48, pyTop + 22); ctx.quadraticCurveTo(985, pyTop + 70 + sway * 0.6, W + 25, pyTop + 95);
+  ctx.moveTo(px + 34, pyTop + 56); ctx.quadraticCurveTo(975, pyTop + 115 + sway * 0.5, W + 25, pyTop + 150);
+  ctx.stroke();
+  ctx.restore();
+
+  // Z6: Sculpted Organic Foreground Rocky Cliff + Ranger + Balanced Lower Editorial Section (speed 1.0x)
+  ctx.save();
+  ctx.translate(0, -scroll * 1.0);
+  ctx.fillStyle = "#190705";
+  ctx.beginPath();
+  ctx.moveTo(0, 2400); ctx.lineTo(0, 485);
+  // Organic stepped rock crags on cliff top & side
+  ctx.lineTo(54, 490); ctx.lineTo(118, 496); ctx.lineTo(148, 504);
+  ctx.lineTo(156, 526); ctx.lineTo(136, 565); ctx.lineTo(146, 618);
+  ctx.lineTo(122, 682); ctx.lineTo(134, 755); ctx.lineTo(106, 845);
+  ctx.lineTo(124, 965); ctx.lineTo(165, 1140); ctx.lineTo(230, 1340);
+  // Organic foreground ridge rolling smoothly into lower dark espresso stage
+  ctx.lineTo(390, 1415); ctx.lineTo(585, 1455); ctx.lineTo(790, 1420);
+  ctx.lineTo(955, 1365); ctx.lineTo(1080, 1320);
+  ctx.lineTo(1080, 2400); ctx.closePath(); ctx.fill();
+
+  // Scrub bush silhouettes clinging to rocky cliff edge
+  ctx.beginPath();
+  ctx.arc(38, 492, 18, 0, Math.PI * 2); ctx.arc(54, 495, 14, 0, Math.PI * 2);
+  ctx.arc(140, 508, 11, 0, Math.PI * 2); ctx.fill();
+
+  // Sculpted Bezier Ranger Silhouette with subtle golden backlit rim! (Always >180px below top bar!)
+  drawSculptedRanger(ctx, 102, 496, 0.92);
+
+  // Balanced Compact Lower Editorial Showcase Section (Never >26% void, ribbons always in safe zone!)
+  ctx.fillStyle = "#EFA53A";
+  ctx.font = "700 24px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("STYLE LAB #01  ·  ATMOSPHERIC SILHOUETTE PARALLAX", W * 0.5, 1585);
+  ctx.fillStyle = "#FCE39A";
+  ctx.font = "700 42px 'Noto Serif SC', serif";
+  ctx.fillText("七层落日空气透视 · 剪影视差风格", W * 0.5, 1648);
+
+  drawRibbonBadge(ctx, W * 0.28, 1742, 385, 52, "7-LAYER PARALLAX");
+  drawRibbonBadge(ctx, W * 0.72, 1742, 385, 52, "ATMOSPHERIC MIST");
+  drawRibbonBadge(ctx, W * 0.28, 1814, 385, 52, "ORGANIC SILHOUETTE");
+  drawRibbonBadge(ctx, W * 0.72, 1814, 385, 52, "60FPS PURE CODE");
+  ctx.restore();
+
+  // Top Thin Editorial Sticky Nav Bar
+  ctx.fillStyle = "#1B0906";
+  ctx.fillRect(0, 0, W, 68);
+  ctx.fillStyle = "#F0A842"; ctx.font = "700 20px Georgia, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("ANTIGRAVITY STUDIO", 38, 34);
+  ctx.fillStyle = "#D4732A"; ctx.fillRect(W - 380, 0, 165, 68);
+  ctx.fillStyle = "#1B0906"; ctx.textAlign = "center";
+  ctx.fillText("FIREWATCH", W - 297, 34);
+  ctx.fillStyle = "#EFA53A";
+  ctx.fillText("STYLE #01", W - 110, 34);
+};
+</script>
+</body>
+</html>

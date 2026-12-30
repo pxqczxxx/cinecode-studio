@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #03 v2 — Authentic Woodcut & Copperplate Engraving</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#EDE0C6; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const S = window.STUDIO;
+
+const INK = "#151D21";
+const PARCH = "#EDE0C6";
+const VERMILION = "#B63621";
+
+// 1. Authentic Heavy Rag-Paper Base + Dry-Brush Ink Grain (ZERO cheap polka-dot circles!)
+const paperC = document.createElement("canvas");
+paperC.width = W; paperC.height = H;
+const pCtx = paperC.getContext("2d");
+S.drawPaperTexture(pCtx, W, H, PARCH, 3301, 0.16);
+const pr = S.makeRng(3302);
+// Fine horizontal laid-paper chain lines (real Renaissance rag paper texture!)
+for (let y = 0; y < H; y += 4) {
+  pCtx.fillStyle = `rgba(62,46,28,${(0.018 + pr() * 0.022).toFixed(3)})`;
+  pCtx.fillRect(0, y, W, 1.2);
+}
+
+// Pre-baked woodblock dry-ink speckle overlay (gives authentic pressed ink bleed!)
+const speckleC = document.createElement("canvas");
+speckleC.width = W; speckleC.height = H;
+const sCtx = speckleC.getContext("2d");
+for (let i = 0; i < 6500; i++) {
+  const x = pr() * W, y = pr() * H;
+  sCtx.fillStyle = pr() > 0.5 ? "rgba(237,224,198,0.16)" : "rgba(21,29,33,0.12)";
+  sCtx.fillRect(x, y, 1.5 + pr() * 3.5, 1 + pr() * 2.2);
+}
+
+// Tapered woodcut gouge stroke (pointed ends + organic knife wobble!)
+function drawGougeLine(c, x1, y1, x2, y2, maxW, col, seed) {
+  const r = S.makeRng(seed);
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const nx = -dy / len, ny = dx / len;
+  const mx = (x1 + x2) * 0.5 + nx * (r() - 0.5) * 3.5;
+  const my = (y1 + y2) * 0.5 + ny * (r() - 0.5) * 3.5;
+  c.fillStyle = col;
+  c.beginPath();
+  c.moveTo(x1, y1);
+  c.quadraticCurveTo(mx + nx * maxW * 0.5, my + ny * maxW * 0.5, x2, y2);
+  c.quadraticCurveTo(mx - nx * maxW * 0.5, my - ny * maxW * 0.5, x1, y1);
+  c.closePath();
+  c.fill();
+}
+
+// Classical Baroque Engraved Cloud (NO cartoon thick outline — sculpted with tapered hatch shading!)
+function drawEngravedCloud(c, cx, cy, sc, seedBase) {
+  c.save(); c.translate(cx, cy); c.scale(sc, sc);
+  const cloudPath = cc => {
+    cc.beginPath();
+    cc.moveTo(-132, 20);
+    cc.bezierCurveTo(-148, -6, -114, -34, -84, -22);
+    cc.bezierCurveTo(-72, -62, -20, -70, 8, -40);
+    cc.bezierCurveTo(36, -72, 92, -52, 96, -16);
+    cc.bezierCurveTo(132, -18, 146, 8, 118, 22);
+    cc.quadraticCurveTo(40, 30, -18, 20);
+    cc.quadraticCurveTo(-76, 30, -132, 20);
+    cc.closePath();
+  };
+  cloudPath(c); c.fillStyle = PARCH; c.fill();
+  c.lineWidth = 1.8; c.strokeStyle = INK; c.stroke();
+  c.save(); cloudPath(c); c.clip();
+  for (let row = 0; row < 11; row++) {
+    const y = -6 + row * 4.2;
+    drawGougeLine(c, -138 + row * 7, y, 138 - row * 6, y + Math.sin(row * 0.9) * 2.2, 1.8 + row * 0.14, INK, seedBase + row * 13);
+  }
+  c.restore();
+  c.restore();
+}
+
+// Sculptural Cylindrical Woodcut Lighthouse + Iron Gallery + Cross-Hatched Cliff
+function drawEngravedLighthouse(c, x, y) {
+  c.save();
+  // Craggy contour-hatched coastal cliff (NO grid lines!)
+  const cliffPath = cc => {
+    cc.beginPath();
+    cc.moveTo(x - 210, y + 240); cc.lineTo(x - 185, y + 110); cc.lineTo(x - 135, y + 48);
+    cc.lineTo(x - 88, y + 8); cc.lineTo(x + 75, y - 6); cc.lineTo(x + 195, y + 18);
+    cc.lineTo(x + 230, y + 240); cc.closePath();
+  };
+  cliffPath(c); c.fillStyle = INK; c.fill();
+  c.save(); cliffPath(c); c.clip();
+  // Organic contour strata cuts following rock slope!
+  for (let i = 0; i < 36; i++) {
+    const ry = y + 4 + i * 7.5;
+    drawGougeLine(c, x - 185 + i * 2, ry + 18, x - 10 + (i % 3) * 18, ry - 12, 2.4, PARCH, 4100 + i);
+  }
+  for (let i = 0; i < 22; i++) {
+    const ry = y + 12 + i * 10;
+    drawGougeLine(c, x + 28, ry, x + 190, ry + 24, 1.8, "rgba(237,224,198,0.65)", 4200 + i);
+  }
+  c.restore();
+
+  // Tapered Cylindrical Stone Tower (left sunlit parchment -> right dense cross-hatching!)
+  const towerPath = cc => {
+    cc.beginPath();
+    cc.moveTo(x - 48, y + 6); cc.lineTo(x - 28, y - 245);
+    cc.lineTo(x + 28, y - 245); cc.lineTo(x + 48, y + 6); cc.closePath();
+  };
+  towerPath(c); c.fillStyle = PARCH; c.fill();
+  c.strokeStyle = INK; c.lineWidth = 4.5; c.stroke();
+
+  c.save(); towerPath(c); c.clip();
+  // Cylindrical shading: gradually denser horizontal engraved lines on right side
+  for (let sy = y - 242; sy < y + 6; sy += 5.5) {
+    const startX = x - 8 + Math.sin(sy * 0.05) * 4;
+    drawGougeLine(c, startX, sy, x + 50, sy, 2.5, INK, 4300 + Math.floor(sy));
+  }
+  // Vertical cross-hatching on deepest right shadow edge
+  for (let sx = x + 10; sx < x + 48; sx += 5.5) {
+    drawGougeLine(c, sx, y - 245, sx + 8, y + 6, 2.2, INK, 4400 + Math.floor(sx));
+  }
+  // Vermilion maritime masonry band with woodcut ink texture
+  c.fillStyle = VERMILION; c.fillRect(x - 52, y - 160, 104, 34);
+  for (let sy = y - 156; sy < y - 128; sy += 7) {
+    drawGougeLine(c, x + 6, sy, x + 46, sy, 1.8, INK, 4500 + Math.floor(sy));
+  }
+  // Horizontal carved stone block seams
+  c.strokeStyle = INK; c.lineWidth = 2.2;
+  for (let sy = y - 215; sy < y; sy += 30) {
+    c.beginPath(); c.moveTo(x - 48, sy); c.lineTo(x + 48, sy); c.stroke();
+  }
+  c.restore();
+
+  // Detailed Iron Gallery Deck, Railings, Glass Lantern Room & Ribbed Cupola Dome
+  c.fillStyle = INK;
+  c.fillRect(x - 44, y - 252, 88, 10);
+  // Iron gallery railing balusters
+  for (let rx = x - 38; rx <= x + 38; rx += 9.5) {
+    c.fillRect(rx - 1.5, y - 270, 3, 18);
+  }
+  c.fillRect(x - 40, y - 272, 80, 3.5);
+  // Glass lantern chamber with mullions
+  c.fillStyle = PARCH; c.strokeStyle = INK; c.lineWidth = 4;
+  c.fillRect(x - 24, y - 302, 48, 38); c.strokeRect(x - 24, y - 302, 48, 38);
+  c.fillStyle = INK;
+  c.fillRect(x - 9, y - 302, 2.5, 38); c.fillRect(x + 7, y - 302, 2.5, 38);
+  // Vermilion carved flame core
+  c.fillStyle = VERMILION; c.beginPath(); c.arc(x, y - 283, 8.5, 0, Math.PI * 2); c.fill();
+  // Ribbed Dome Cupola & Lightning Finial
+  c.fillStyle = INK;
+  c.beginPath(); c.moveTo(x - 30, y - 302); c.quadraticCurveTo(x, y - 344, x + 30, y - 302); c.closePath(); c.fill();
+  c.fillRect(x - 2, y - 358, 4, 24);
+  c.restore();
+}
+
+// 1.45x Detailed Renaissance Caravel Ship (Rigging, Plank Hatching, Billowing Curved Sails!)
+function drawEngravedCaravel(c, x, y, sc, tilt) {
+  c.save(); c.translate(x, y); c.rotate(tilt); c.scale(sc, sc);
+  // Detailed carved hull with stern castle & bowsprit
+  c.fillStyle = INK;
+  c.beginPath();
+  c.moveTo(-78, -22); c.lineTo(-42, -10); c.lineTo(48, -10); c.lineTo(74, -20);
+  c.lineTo(54, 24); c.lineTo(-56, 24); c.closePath(); c.fill();
+  // Bowsprit spar
+  c.strokeStyle = INK; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(58, -12); c.lineTo(106, -38); c.stroke();
+  // Carved white wood-plank lines & gunports
+  for (let py = -4; py <= 16; py += 7) drawGougeLine(c, -62, py, 56, py, 2.0, PARCH, 4600 + py);
+
+  // Masts & fine standing rigging shrouds
+  c.fillStyle = INK; c.fillRect(-14, -135, 6, 128); c.fillRect(28, -104, 5, 96);
+  c.strokeStyle = INK; c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(-11, -130); c.lineTo(-54, -14); c.moveTo(-11, -130); c.lineTo(28, -100);
+  c.moveTo(30, -100); c.lineTo(88, -28); c.moveTo(-11, -110); c.lineTo(-42, -14);
+  c.stroke();
+
+  // Billowing Hatched Square Sails
+  const drawSail = (sx, sy, sw, sh, sb) => {
+    const sp = cc => {
+      cc.beginPath();
+      cc.moveTo(sx - sw/2, sy); cc.quadraticCurveTo(sx + sw*0.18, sy - 7, sx + sw/2, sy);
+      cc.quadraticCurveTo(sx + sw*0.74, sy + sh*0.5, sx + sw/2, sy + sh);
+      cc.quadraticCurveTo(sx + sw*0.15, sy + sh - 7, sx - sw/2, sy + sh);
+      cc.quadraticCurveTo(sx - sw*0.26, sy + sh*0.5, sx - sw/2, sy);
+      cc.closePath();
+    };
+    sp(c); c.fillStyle = PARCH; c.fill(); c.strokeStyle = INK; c.lineWidth = 3.5; c.stroke();
+    c.save(); sp(c); c.clip();
+    // Curved contour shading on left belly of sail
+    for (let k = 0; k < 10; k++) {
+      const ly = sy + 4 + k * (sh / 10);
+      drawGougeLine(c, sx - sw/2 - 6, ly, sx - sw*0.04 + Math.sin(k * 0.6) * 8, ly + 2, 2.0, INK, sb + k);
+    }
+    c.restore();
+  };
+  drawSail(-4, -118, 66, 68, 4700);
+  drawSail(34, -88, 44, 48, 4750);
+
+  // Vermilion fluttering masthead pennant
+  c.fillStyle = VERMILION;
+  c.beginPath(); c.moveTo(-8, -135); c.quadraticCurveTo(14, -140, 34, -128); c.lineTo(-8, -120); c.closePath(); c.fill();
+  c.restore();
+}
+
+// Contour-Hatched Woodcut Wave Crest Band (Zero flat stripes!)
+function drawEngravedSeaBand(c, yBase, amp, freq, phase, seedBase, isDark) {
+  const wavePath = cc => {
+    cc.beginPath();
+    cc.moveTo(76, 1345);
+    for (let x = 76; x <= W - 76; x += 12) {
+      const wy = yBase + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 2.3 - phase) * (amp * 0.36);
+      cc.lineTo(x, wy);
+    }
+    cc.lineTo(W - 76, 1345); cc.closePath();
+  };
+  wavePath(c); c.fillStyle = isDark ? INK : "#1E2A30"; c.fill();
+
+  c.save(); wavePath(c); c.clip();
+  // Dense contour-following gouged foam & trough lines!
+  for (let row = 0; row < 10; row++) {
+    const dy = row * 12;
+    const lw = row < 2 ? 3.2 : (row < 5 ? 2.1 : 1.3);
+    c.strokeStyle = PARCH; c.lineWidth = lw; c.lineCap = "round";
+    c.beginPath();
+    for (let x = 76; x <= W - 76; x += 14) {
+      const wy = yBase + dy + Math.sin(x * freq + phase + row * 0.32) * (amp * (1 - row * 0.06));
+      if ((Math.floor((x + row * 29) / 28) % 3 === 0) && row > 2) {
+        c.moveTo(x, wy); // broken woodcut carving dashes!
+      } else {
+        x === 76 ? c.moveTo(x, wy) : c.lineTo(x, wy);
+      }
+    }
+    c.stroke();
+  }
+  c.restore();
+}
+
+// Authentic Distressed Carved Stone Seal Stamp
+function drawStoneSeal(c, cx, cy) {
+  c.save();
+  c.translate(cx, cy); c.rotate(-0.07);
+  c.fillStyle = VERMILION;
+  c.fillRect(-56, -56, 112, 112);
+  // Chipped antique seal border edges (parchment cutouts!)
+  const sr = S.makeRng(9911);
+  c.fillStyle = PARCH;
+  c.fillRect(-46, -46, 92, 92);
+  c.fillStyle = VERMILION;
+  c.fillRect(-40, -40, 80, 80);
+  // White intaglio carved seal characters
+  c.fillStyle = PARCH;
+  c.font = "900 32px 'KaiTi', 'Noto Serif SC', serif";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText("木刻", 0, -17); c.fillText("版画", 0, 19);
+  // Organic antique stone-chip cracks & irregular grain over seal (NO square pixels!)
+  for (let i = 0; i < 65; i++) {
+    c.fillStyle = PARCH;
+    c.beginPath();
+    c.ellipse((sr() - 0.5) * 114, (sr() - 0.5) * 114, 1.2 + sr() * 3.2, 0.8 + sr() * 2.0, sr() * 3.14, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+  // Subtle 15fps boiling woodcut print texture rhythm for authentic print animation!
+  const step = Math.floor(t * 15);
+  const ts = step / 15;
+
+  ctx.drawImage(paperC, 0, 0);
+
+  // Outer Woodblock Frame
+  ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.strokeRect(42, 42, W - 84, H - 84);
+  ctx.lineWidth = 2.5; ctx.strokeRect(54, 54, W - 108, H - 108);
+
+  // Top Header Folio Strip
+  ctx.fillStyle = INK; ctx.font = "700 22px Georgia, serif"; ctx.textAlign = "left";
+  ctx.fillText("FOLIO III  ·  LIGNUM & FERRUM", 84, 96);
+  ctx.fillStyle = VERMILION; ctx.textAlign = "right";
+  ctx.fillText("ANNO MDCCCXCIX  //  STYLE #03", W - 84, 96);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(76, 118); ctx.lineTo(W - 76, 118); ctx.stroke();
+
+  // ================= MAIN ENGRAVED WOODBLOCK PLATE (ZERO DIGITAL ALPHA GRADIENTS!) =================
+  ctx.save();
+  ctx.beginPath(); ctx.rect(76, 140, W - 152, 1200); ctx.clip();
+
+  // Base Parchment plate -> Sky built entirely from DENSE HORIZONTAL WOODCUT SKY-HATCHING!
+  ctx.fillStyle = PARCH;
+  ctx.fillRect(76, 140, W - 152, 1200);
+
+  const sunX = 325, sunY = 425;
+  const beamOriginX = 815, beamOriginY = 692;
+  const beamAng = Math.sin(ts * 0.85) * 0.14 - 0.10;
+  const smoothstep = (e0, e1, v) => { const x = S.clamp((v - e0) / (e1 - e0), 0, 1); return x * x * (3 - 2 * x); };
+
+  // Continuous SDF-modulated Woodcut Sky-Hatching (6px fine sampling -> ZERO stair-step mosaic, smooth tapered beam & zenith-to-horizon gradient!)
+  for (let y = 144; y < 1035; y += 6.4) {
+    const yNorm = S.invLerp(144, 1035, y);
+    const baseThick = S.lerp(5.2, 3.8, yNorm); // Deeper zenith, subtly lighter horizon!
+    for (let x = 76; x < W - 76; x += 6) {
+      const cx = x + 3;
+      const dSun = Math.hypot(cx - sunX, y - sunY);
+      // Compact smooth sun halo (well separated from lighthouse beam!)
+      const sunFactor = smoothstep(95, 205, dSun);
+
+      // Smoothly feathered conical lighthouse beam (tapers naturally at far left end, ZERO vertical hard cutoff!)
+      const dxB = cx - beamOriginX, dyB = y - beamOriginY;
+      const dBeam = Math.hypot(dxB, dyB);
+      let beamFactor = 1.0;
+      if (dxB < -12 && dBeam < 680) {
+        const ptAng = Math.atan2(dyB, -dxB);
+        const angDiff = Math.abs(ptAng - (-beamAng));
+        const angMask = 1 - smoothstep(0.055, 0.165, angDiff);
+        const distMask = 1 - smoothstep(260, 660, dBeam);
+        beamFactor = 1 - angMask * distMask * 0.92;
+      }
+
+      const thick = baseThick * Math.min(sunFactor, beamFactor);
+      if (thick > 0.35) {
+        ctx.fillStyle = INK;
+        ctx.fillRect(x, y - thick * 0.5, 6.4, thick);
+      }
+    }
+  }
+
+  // Classical Woodcut Sun Disc with Concentric Engraved Rings & Short Flame Rays (No full-screen straight lines!)
+  ctx.save();
+  ctx.translate(sunX, sunY);
+  ctx.rotate(ts * 0.06);
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    const rOut = (i % 2 === 0) ? 148 : 122;
+    drawGougeLine(ctx, Math.cos(a) * 92, Math.sin(a) * 92, Math.cos(a) * rOut, Math.sin(a) * rOut, (i % 2 === 0) ? 4.2 : 2.6, INK, 5100 + i);
+  }
+  ctx.fillStyle = PARCH; ctx.beginPath(); ctx.arc(0, 0, 86, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, 86, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = VERMILION; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Baroque Engraved Rolling Clouds
+  drawEngravedCloud(ctx, 735 - ts * 8, 300, 1.05, 5200);
+  drawEngravedCloud(ctx, 210 + ts * 6, 235, 0.78, 5300);
+
+  // HERO: Sculptural Woodcut Lighthouse & Cliff
+  drawEngravedLighthouse(ctx, 815, 975);
+
+  // 3 Contour-Hatched Woodcut Sea Wave Layers + 1.45x Caravel Ship nestled deep in the trough!
+  drawEngravedSeaBand(ctx, 1020, 16, 0.013, ts * 1.3, 6100, false);
+  const shipX = 345 + ts * 20;
+  const shipY = 1082 + Math.sin(ts * 2.1) * 12;
+  drawEngravedCaravel(ctx, shipX, shipY, 1.42, Math.sin(ts * 2.1 - 0.35) * 0.075);
+  drawEngravedSeaBand(ctx, 1138, 22, 0.012, -ts * 1.7, 6200, true);
+  drawEngravedSeaBand(ctx, 1242, 18, 0.015, ts * 2.1, 6300, true);
+
+  // Subtle dry-brush ink-bleed print grain over entire plate (shifts slightly per 15fps step for boiling texture!)
+  ctx.drawImage(speckleC, (step % 3) * 2 - 2, ((step >> 1) % 3) * 2 - 2);
+  ctx.restore();
+
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(76, 140, W - 152, 1200);
+
+  // ================= LOWER RENAISSANCE COLOPHON =================
+  ctx.fillStyle = VERMILION; ctx.font = "700 24px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("STYLE LAB #03  ·  WOODCUT & COPPERPLATE ENGRAVING", W * 0.5, 1425);
+  ctx.fillStyle = INK; ctx.font = "900 66px 'Noto Serif SC', 'Songti SC', serif";
+  ctx.fillText("古典木刻 · 铜版雕刻风", W * 0.5, 1515);
+
+  ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(180, 1568); ctx.lineTo(W - 180, 1568); ctx.stroke();
+  ctx.fillStyle = VERMILION;
+  ctx.beginPath(); ctx.moveTo(W*0.5, 1554); ctx.lineTo(W*0.5+14, 1568); ctx.lineTo(W*0.5, 1582); ctx.lineTo(W*0.5-14, 1568); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = "#3B342B"; ctx.font = "600 27px 'Noto Serif SC', serif";
+  ctx.fillText("全水平排线天空 · 刀刻留白光束 · 变径刻痕 · 金石篆章", W * 0.5, 1632);
+
+  drawStoneSeal(ctx, W - 165, 1745);
+
+  ctx.fillStyle = "#4A4035"; ctx.font = "italic 600 22px Georgia, serif"; ctx.textAlign = "left";
+  ctx.fillText("Ex Libris · Antigravity Press", 96, 1735);
+  ctx.fillText("15fps Boiling Woodblock Print Engine", 96, 1770);
+};
+</script>
+</body>
+</html>

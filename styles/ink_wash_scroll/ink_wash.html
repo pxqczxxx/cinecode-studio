@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #06 — Song Dynasty Blue-Green Ink Wash Scroll</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#EFE5D0; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<img id="scrollPainting" src="./song_scroll_bg.png" style="display:none;" alt="">
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const bgImg = document.getElementById("scrollPainting");
+const S = window.STUDIO;
+
+// Subtle unified Xuan-paper fiber & gold-fleck grain overlay (cached once)
+const grainC = document.createElement("canvas");
+grainC.width = W; grainC.height = H;
+const gCtx = grainC.getContext("2d");
+S.drawPaperTexture(gCtx, W, H, "#EFE5D0", 6061, 0.08);
+const rng = S.makeRng(6062);
+for (let i = 0; i < 65; i++) {
+  gCtx.fillStyle = `rgba(206, 166, 78, ${(0.12 + rng() * 0.22).toFixed(2)})`;
+  gCtx.fillRect(rng() * W, rng() * H, 2 + rng() * 4, 1.5 + rng() * 3.5);
+}
+
+// Organic multi-puff drifting mountain mist (soft radial clouds, zero hard edges)
+function drawOrganicMistPuff(c, cx, cy, rx, ry, alpha) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+  g.addColorStop(0.0, `rgba(245, 238, 222, ${alpha.toFixed(3)})`);
+  g.addColorStop(0.45, `rgba(242, 234, 217, ${(alpha * 0.58).toFixed(3)})`);
+  g.addColorStop(1.0, "rgba(242, 234, 217, 0)");
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, rx, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+// Calligraphic soaring red-crowned crane (delicate ink-brush silhouette)
+function drawCalligraphicCrane(c, x, y, sc, wingPhase, alpha) {
+  c.save();
+  c.globalAlpha = alpha;
+  c.translate(x, y);
+  c.scale(sc, sc);
+  const wY = Math.sin(wingPhase) * 11;
+  const wY2 = Math.sin(wingPhase - 0.5) * 8;
+
+  c.strokeStyle = "#1E2826";
+  c.fillStyle = "#1E2826";
+  c.lineCap = "round";
+  c.lineJoin = "round";
+
+  // Slender outstretched neck, body, and trailing legs
+  c.lineWidth = 2.4;
+  c.beginPath();
+  c.moveTo(-24, 3);
+  c.quadraticCurveTo(-4, 0, 12, -1);
+  c.quadraticCurveTo(22, -2, 30, -3);
+  c.stroke();
+
+  // Subtle white/ink plumage body tear
+  c.beginPath();
+  c.ellipse(0, 0, 10, 3.2, -0.06, 0, Math.PI * 2);
+  c.fill();
+
+  // Far wing (softly curved ink sweep)
+  c.lineWidth = 2.6;
+  c.beginPath();
+  c.moveTo(2, -1);
+  c.quadraticCurveTo(-8, -18 + wY2, -22, -11 + wY2 * 1.15);
+  c.stroke();
+
+  // Near wing (expressive tapered brush stroke)
+  c.lineWidth = 3.2;
+  c.beginPath();
+  c.moveTo(-2, 0);
+  c.quadraticCurveTo(9, -22 + wY, 24, -12 + wY * 1.2);
+  c.stroke();
+
+  // Delicate cinnabar crown accent
+  c.fillStyle = "#B83422";
+  c.beginPath();
+  c.arc(25, -3.5, 1.9, 0, Math.PI * 2);
+  c.fill();
+
+  c.restore();
+}
+
+// Authentic distressed carved cinnabar seal (朱砂篆章)
+function drawCinnabarSeal(c, cx, cy, txt1, txt2) {
+  c.save();
+  c.translate(cx, cy);
+  c.fillStyle = "rgba(176, 46, 30, 0.92)";
+  c.fillRect(-27, -27, 54, 54);
+  c.strokeStyle = "#EFE4CC";
+  c.lineWidth = 2.4;
+  c.strokeRect(-22, -22, 44, 44);
+  c.fillStyle = "#EFE4CC";
+  c.font = "900 18px 'KaiTi', 'Noto Serif SC', serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(txt1, 0, -9);
+  c.fillText(txt2, 0, 10);
+
+  // Subtle aged stone-carving speckles
+  const sr = S.makeRng(6677);
+  for (let i = 0; i < 28; i++) {
+    c.fillStyle = "rgba(239, 228, 204, 0.72)";
+    c.beginPath();
+    c.ellipse((sr() - 0.5) * 54, (sr() - 0.5) * 54, 0.8 + sr() * 1.8, 0.6 + sr() * 1.4, sr() * 3, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+  const p = S.clamp(t / DUR, 0, 1);
+  const easeP = S.ease.inOutCubic(p);
+
+  // 1. Base Song-Dynasty Blue-Green Mineral Ink-Wash Painting with Silky 60fps Scroll Drift
+  ctx.fillStyle = "#EFE5D0";
+  ctx.fillRect(0, 0, W, H);
+
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    // Frame so the lone fisherman glides clearly in open river ABOVE the lower colophon!
+    const zoom = 1.05 + easeP * 0.03;
+    const drawW = W * zoom;
+    const drawH = H * zoom;
+    const dx = -((drawW - W) * (0.20 + easeP * 0.60));
+    const dy = -195 - easeP * 18;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bgImg, dx, dy, drawW, drawH);
+    ctx.restore();
+  }
+
+  // 2. Soft Drifting Translucent Mountain Valley Mist (blends naturally with painted mist)
+  const mistShift = easeP * 115;
+  drawOrganicMistPuff(ctx, 290 + mistShift, 745, 340, 95, 0.46);
+  drawOrganicMistPuff(ctx, 730 - mistShift * 0.75, 835, 380, 108, 0.42);
+  drawOrganicMistPuff(ctx, 510 + mistShift * 0.45, 920, 420, 92, 0.34);
+
+  // Subtle breathing shimmer ripples on the river below the fisherman
+  ctx.save();
+  const ripAlpha = 0.14 + Math.sin(t * 2.2) * 0.06;
+  ctx.strokeStyle = `rgba(248, 242, 226, ${ripAlpha.toFixed(3)})`;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const ry = 1315 + i * 26;
+    const rx = 560 + Math.sin(t * 1.4 + i * 1.3) * 28;
+    const rw = 85 - i * 12;
+    ctx.beginPath();
+    ctx.moveTo(rx - rw, ry);
+    ctx.quadraticCurveTo(rx, ry + 3, rx + rw, ry);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3. Graceful Soaring Red-Crowned Cranes gliding across the upper golden silk sky
+  drawCalligraphicCrane(ctx, 645 + t * 22, 230 - t * 6, 0.92, t * 5.0, 0.86);
+  drawCalligraphicCrane(ctx, 715 + t * 19, 272 - t * 5, 0.76, t * 5.0 + 1.5, 0.78);
+  drawCalligraphicCrane(ctx, 595 + t * 17, 292 - t * 4, 0.64, t * 5.0 + 2.9, 0.68);
+
+  // 4. Unified Aged Xuan-Paper Grain (binds painting + animated overlays into one physical scroll)
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(grainC, 0, 0);
+  ctx.restore();
+
+  // Soft golden silk breathing vignette at top/bottom edges
+  const topVign = ctx.createLinearGradient(0, 68, 0, 220);
+  topVign.addColorStop(0, "rgba(232, 214, 174, 0.35)");
+  topVign.addColorStop(1, "rgba(232, 214, 174, 0)");
+  ctx.fillStyle = topVign;
+  ctx.fillRect(0, 68, W, 152);
+
+  // 5. Classical Vertical Calligraphy Inscription + Carved Cinnabar Seal (Upper-Right Open Sky)
+  const inkIn = S.ease.outCubic(S.clamp((t - 0.15) / 0.85, 0, 1));
+  ctx.save();
+  ctx.globalAlpha = 0.88 * inkIn;
+  // Subtle warm silk halo behind vertical calligraphy so characters stay razor-legible
+  const halo = ctx.createRadialGradient(W - 144, 330, 20, W - 144, 330, 185);
+  halo.addColorStop(0, "rgba(238, 222, 182, 0.56)");
+  halo.addColorStop(1, "rgba(238, 222, 182, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(W - 296, 110, 260, 480);
+
+  ctx.fillStyle = "#1B2421";
+  ctx.font = "900 58px 'KaiTi', 'Noto Serif SC', 'Songti SC', serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ["千", "里", "江", "山"].forEach((ch, idx) => {
+    ctx.fillText(ch, W - 144, 178 + idx * 72);
+  });
+  drawCinnabarSeal(ctx, W - 144, 488, "青绿", "水墨");
+  ctx.restore();
+
+  // 6. Refined Song Silk Brocade Mounting Borders (Top & Bottom 绫边装裱)
+  ctx.fillStyle = "#DFD1B5";
+  ctx.fillRect(0, 0, W, 68);
+  ctx.fillStyle = "#2A4A44";
+  ctx.fillRect(0, 68, W, 4);
+  ctx.fillStyle = "#C9A154";
+  ctx.fillRect(0, 72, W, 1.5);
+  ctx.fillStyle = "#1D2E2B";
+  ctx.font = "700 20px Georgia, serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("ANTIGRAVITY STUDIO  ·  SONG INK SCROLL", 46, 35);
+  ctx.fillStyle = "#B02E1E";
+  ctx.textAlign = "right";
+  ctx.fillText("STYLE #06", W - 46, 35);
+
+  // Matching Bottom Silk Brocade Trim (seals scroll edge cleanly!)
+  ctx.fillStyle = "#DFD1B5";
+  ctx.fillRect(0, H - 72, W, 72);
+  ctx.fillStyle = "#2A4A44";
+  ctx.fillRect(0, H - 76, W, 4);
+  ctx.fillStyle = "#C9A154";
+  ctx.fillRect(0, H - 77.5, W, 1.5);
+
+  // 7. Lower Silk Colophon Plaque (lifted with >= 12% bottom safe margin, never obscuring fisherman)
+  const py = 1485, ph = 200;
+  const colIn = S.ease.outCubic(S.clamp((t - 0.25) / 0.75, 0, 1));
+  ctx.save();
+  ctx.globalAlpha = colIn;
+  ctx.translate(0, (1 - colIn) * 20);
+
+  // Soft ink drop shadow
+  ctx.fillStyle = "rgba(22, 32, 30, 0.16)";
+  ctx.fillRect(78, py + 8, W - 148, ph);
+
+  // Warm translucent Xuan-silk plaque
+  ctx.fillStyle = "rgba(244, 236, 218, 0.92)";
+  ctx.fillRect(72, py, W - 144, ph);
+  ctx.strokeStyle = "#2A4A44";
+  ctx.lineWidth = 2.6;
+  ctx.strokeRect(72, py, W - 144, ph);
+  ctx.strokeStyle = "#C69F52";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(83, py + 11, W - 166, ph - 22);
+
+  ctx.fillStyle = "#B02E1E";
+  ctx.font = "700 19px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("STYLE LAB #06  ·  BLUE-GREEN INK WASH SCROLL", W * 0.5, py + 42);
+
+  ctx.fillStyle = "#182422";
+  ctx.font = "900 50px 'Noto Serif SC', 'Songti SC', serif";
+  ctx.fillText("国风青绿 · 水墨卷轴风", W * 0.5, py + 104);
+
+  ctx.fillStyle = "#48524E";
+  ctx.font = "600 22px 'Noto Serif SC', serif";
+  ctx.fillText("洒金宣纸 · 石青石绿皴法 · 留白云气 · 孤舟飞鹤", W * 0.5, py + 162);
+  ctx.restore();
+};
+</script>
+</body>
+</html>

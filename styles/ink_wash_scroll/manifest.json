@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #06 — Song Ink Wash Scroll",
+  "palette": "dunhuang_mineral",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "ink_wash_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "ink_wash",
+      "mode": "opaque",
+      "html": "ink_wash.html",
+      "duration": 6.0,
+      "qc_times": [1.2, 3.2, 5.4]
+    }
+  ]
+}

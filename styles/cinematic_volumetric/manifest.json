@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #05 — Cinematic Volumetric & Hero Anchor",
+  "palette": "midnight_cinema",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "volumetric_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "volumetric",
+      "mode": "opaque",
+      "html": "volumetric.html",
+      "duration": 6.0,
+      "qc_times": [1.2, 3.2, 5.4]
+    }
+  ]
+}

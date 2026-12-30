@@ -1,0 +1,7 @@
+pillow>=10.0.0
+numpy>=1.26.0
+# Optional for multi-shard WebCodecs GPU renderer (`engine/turbo_render.py`):
+# playwright>=1.45.0
+# Optional for development / linting / tests:
+# pytest>=8.0.0
+# ruff>=0.6.0

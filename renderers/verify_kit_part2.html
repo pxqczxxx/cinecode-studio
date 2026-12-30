@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Antigravity Studio v3.0 — Remaining 4 Certified Style SDKs Verification</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:#090C12; }
+  canvas { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block; }
+</style>
+</head>
+<body>
+<canvas id="src" width="1920" height="1080" style="display:none;"></canvas>
+<canvas id="threeC" width="960" height="540" style="display:none;"></canvas>
+<canvas id="out" width="1920" height="1080" data-output="true"></canvas>
+
+<script src="../core/vendor/three.min.js"></script>
+<script src="./common.js"></script>
+<script src="./firewatch.js"></script>
+<script src="./collage.js"></script>
+<script src="./ink_wash.js"></script>
+<script src="./volumetric.js"></script>
+<script src="./webgl_post.js"></script>
+<script>
+(function () {
+  const W = 1920, H = 1080, FPS = 60;
+  const PW = 960, PH = 540;
+  const R = window.STUDIO_RENDER;
+  const fontsReadyPromise = R.ensureOFLFonts("..");
+
+  const srcCanvas = document.getElementById("src");
+  const ctx = srcCanvas.getContext("2d");
+  const outCanvas = document.getElementById("out");
+
+  const post = new window.CinemaPostFX({
+    width: W,
+    height: H,
+    fps: FPS,
+    preset: "neutral",
+    targetCanvas: outCanvas,
+    enabled: true,
+  });
+
+  window.STUDIO_OUTPUT_CANVAS = outCanvas;
+  window.STUDIO_POST_WEBGL2 = post.isWebGL2;
+
+  // 1. Firewatch SDK setup
+  const fw = new window.FirewatchRenderer(PW, PH, { preset: "sunset_gold" });
+  const fwFarY = x => 315 + Math.sin(x * 0.008) * 20;
+  const fwMidY = x => 378 + Math.sin(x * 0.007 + 1.2) * 24;
+  const fwNearY = x => 448 + Math.sin(x * 0.006 + 2.4) * 20;
+  const fwFarForest = fw.generateForest(34, 20, PW - 20, fwFarY, 36, 76, { seed: 110 });
+  const fwMidForest = fw.generateForest(22, 20, PW - 20, fwMidY, 64, 118, { seed: 220 });
+  const fwNearForest = fw.generateForest(12, 20, PW - 20, fwNearY, 92, 152, { seed: 330, sparse: true });
+
+  // 2. Collage Zine SDK setup
+  const col = new window.CollageRenderer(PW, PH);
+  const newsImg = col.createNewspaperCanvas(520, 440, { masthead: "STUDIO CHRONICLE" });
+  const halftoneImg = col.createHalftonePlate(280, 200, (x, y) => {
+    const cx = 140, cy = 82;
+    const dSun = Math.hypot(x - cx, y - cy);
+    let lum = Math.max(0.08, 1.0 - dSun / 150);
+    if (dSun < 34) lum = 0.08;
+    else if (dSun < 42) lum = 1.0;
+    const dDome = Math.hypot(x - cx, y - 185);
+    if (y > 168 || dDome < 62) lum = 0.14;
+    if (dDome < 62 && dDome > 55 && y < 175) lum = 0.80;
+    return lum;
+  }, { pitch: 6 });
+
+  // 3. Song Blue-Green Ink Wash SDK setup
+  const ink = new window.InkWashRenderer(PW, PH);
+
+  // 4. Cinematic Volumetric 3D SDK setup (Three.js PMREM + Recessed-Groove Plinth + Armillary)
+  const vol = new window.VolumetricRenderer(PW, PH);
+  const threeCanvas = document.getElementById("threeC");
+  const stage3d = window.VolumetricRenderer.createThreeStage(threeCanvas, PW, PH, { fov: 36 });
+  const heroGrp = new THREE.Group();
+  heroGrp.scale.setScalar(0.86);
+  stage3d.scene.add(heroGrp);
+
+  heroGrp.add(stage3d.makePrecisionPlinth());
+  const arm = new THREE.Group();
+  arm.position.y = 0.72;
+  heroGrp.add(arm);
+
+  const rOuter = stage3d.makeBezelRing(1.92, 0.046, 2.0, 60);
+  const rMid = stage3d.makeBezelRing(1.48, 0.034, 1.7, 36);
+  const rInner = stage3d.makeBezelRing(1.08, 0.026, 1.4, 0);
+  const obsCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 1), stage3d.materials.obsidianCrystal);
+  const molCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.40, 2), stage3d.materials.moltenGold);
+  arm.add(rOuter, rMid, rInner, obsCore, molCore);
+
+  const moltenL = new THREE.PointLight(0xffaa33, 5.5, 16);
+  moltenL.position.set(0, 0.75, 0.4);
+  stage3d.scene.add(moltenL);
+
+  function paintFirewatch(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    const scroll = Math.sin(t * 0.7) * 28 + 28;
+    fw.drawSkyAndSun(c, PW * 0.5, 225, 58, t, scroll);
+    for (let i = 0; i < 4; i++) {
+      fw.drawSoaringBird(c, 340 + i * 58 + t * (16 + i * 3), 185 + Math.sin(t * 2.5 + i) * 6, 0.65 + (i % 2) * 0.18, Math.sin(t * 7 + i * 1.4) * 4);
+    }
+    fw.drawParallaxRidge(c, fwFarY, fw.pal.layers[2], fwFarForest, scroll, 0.35);
+    fw.drawAtmosphericMist(c, 335 - scroll * 0.4, 96, 1, 0.35);
+    fw.drawParallaxRidge(c, fwMidY, fw.pal.layers[3], fwMidForest, scroll, 0.62);
+    fw.drawAtmosphericMist(c, 410 - scroll * 0.65, 92, 2, 0.30);
+    fw.drawParallaxRidge(c, fwNearY, fw.pal.layers[5], fwNearForest, scroll, 0.92);
+    fw.drawRibbonBadge(c, 155, 48, 240, 34, "FIREWATCH SDK", { bg: "#190705", fg: "#FCE39A" });
+    fw.drawSubtitle(c, "七层落日空气透视 · 剪影视差 SDK", { y: PH - 46, fontSize: 23 });
+    targetCtx.drawImage(buf.canvas, 0, 0);
+  }
+
+  function paintCollage(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    const { ts, jRot } = col.stopMotion(t);
+    col.drawDeskBase(c);
+    col.drawTornPaper(c, 340, 265, 490, 415, -0.025 + jRot(), col.pal.newsprint, 7101, (cc, w, h) => {
+      cc.drawImage(newsImg, -w * 0.5, -h * 0.5, w, h);
+    });
+    col.drawSerratedTape(c, 130, 82, 115, 28, -0.48);
+    col.drawPostageStamp(c, 825, 135, { rot: 0.14 + jRot(), year: "2026", label: "ZINE", scale: 0.85 });
+
+    // Halftone Polaroid clipping
+    c.save();
+    c.translate(650, 255); c.rotate(0.045 + jRot());
+    c.shadowColor = "rgba(0,0,0,0.48)"; c.shadowBlur = 22; c.shadowOffsetY = 12;
+    c.fillStyle = col.pal.ivory; c.fillRect(-156, -118, 312, 262);
+    c.shadowColor = "transparent";
+    c.drawImage(halftoneImg, -140, -104, 280, 200);
+    c.fillStyle = "#2A241E"; c.font = `italic 700 14px ${R.FONTS.serif}`; c.textAlign = "center";
+    c.fillText("FIG. 07 — DUOTONE HALFTONE ARCHIVE", 0, 122);
+    c.restore();
+    col.drawSerratedTape(c, 645, 132, 108, 26, -0.08);
+
+    const hiP = R.clamp((ts % 3.0) / 1.8, 0.25, 1.0);
+    col.drawSubtitle(c, "复古拼贴 ZINE SDK · 撕纸与锯齿胶带", { y: PH - 52, fontSize: 22, highlightProgress: hiP });
+    targetCtx.drawImage(buf.canvas, PW, 0);
+  }
+
+  function paintInkWash(targetCtx, t) {
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    ink.drawXuanBase(c);
+    ink.drawMineralMountains(c, t, { horizonY: PH * 0.66, panSpeed: 18 });
+    ink.drawCalligraphicCrane(c, 220 + t * 28, 125 - t * 4, 0.90, t * 5.2, 0.88);
+    ink.drawCalligraphicCrane(c, 280 + t * 24, 152 - t * 3, 0.72, t * 5.2 + 1.5, 0.78);
+    ink.drawCalligraphicCrane(c, 175 + t * 21, 166 - t * 2, 0.62, t * 5.2 + 2.8, 0.68);
+    ink.applyXuanOverlay(c, 0.24);
+    ink.drawVerticalInscription(c, PW - 92, 95, "千里江山", { fontSize: 38, seal: ["青绿", "水墨"], sealSize: 38 });
+    ink.drawSilkBrocadeFrame(c, { barH: 26 });
+    ink.drawSubtitle(c, "国风青绿水墨卷轴 SDK · 洒金宣纸与丹顶鹤", { y: PH - 66, fontSize: 22 });
+    targetCtx.drawImage(buf.canvas, 0, PH);
+  }
+
+  function paintVolumetric(targetCtx, t) {
+    const ang = -0.22 + Math.sin(t * 0.6) * 0.24;
+    stage3d.camera.position.set(Math.sin(ang) * 9.8, 1.35, Math.cos(ang) * 9.8);
+    stage3d.camera.lookAt(0, 0.15, 0);
+    rOuter.rotation.set(0.35 + t * 0.22, 0.42 + t * 0.36, 0.18);
+    rMid.rotation.set(-0.55 - t * 0.32, 1.15 + t * 0.28, -0.32);
+    rInner.rotation.set(0.85 + t * 0.40, -0.65 - t * 0.44, 0.48);
+    obsCore.rotation.set(t * 0.45, t * 0.65, 0.2);
+    stage3d.renderer.render(stage3d.scene, stage3d.camera);
+
+    const buf = R.createOffscreen(PW, PH);
+    const c = buf.ctx;
+    c.drawImage(threeCanvas, 0, 0);
+    vol.drawTyndallShaft(c, PW * 0.78, 160, PW * 0.36, 320, PH * 0.92, { alpha: 0.24, blurPx: 26 });
+    vol.drawTyndallShaft(c, PW * 0.92, 110, PW * 0.56, 240, PH * 0.88, { alpha: 0.16, blurPx: 24 });
+    vol.drawBokehDust(c, t, { count: 70, beamCenterX: PW * 0.62 });
+    vol.drawArchitecturalFrame(c, { left: "VOLUMETRIC 3D SDK // PMREM HDR", right: `AZ ${(ang * 57.3).toFixed(1)}°` });
+    vol.drawSubtitle(c, "电影级体积光 SDK · 凹槽底座与丁达尔尘埃", { y: PH - 56, fontSize: 22 });
+    targetCtx.drawImage(buf.canvas, PW, PH);
+  }
+
+  window.qcReady = () => fontsReadyPromise;
+
+  window.renderFrame = function (fi) {
+    const t = fi / FPS;
+    ctx.clearRect(0, 0, W, H);
+    paintFirewatch(ctx, t);
+    paintCollage(ctx, t);
+    paintInkWash(ctx, t);
+    paintVolumetric(ctx, t);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(PW, 0); ctx.lineTo(PW, H);
+    ctx.moveTo(0, PH); ctx.lineTo(W, PH);
+    ctx.stroke();
+
+    post.render(srcCanvas, fi);
+  };
+
+  fontsReadyPromise.then(() => window.renderFrame(45));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #08 — Architectural Cyanotype Blueprint",
+  "palette": "midnight_cinema",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "blueprint_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "blueprint",
+      "mode": "opaque",
+      "html": "blueprint.html",
+      "duration": 6.0,
+      "qc_times": [1.5, 3.4, 5.4]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "fps_standard": 60,
+  "effects": [
+    { "id": "introCurtain",       "cn": "开场动画",       "category": "开场与定调", "fn": "FX.introCurtain",       "desc": "双开剧场幕布/细金框展开 + 标题破幕入场" },
+    { "id": "parallaxLayers",     "cn": "视差滚动",       "category": "空间与滚动", "fn": "FX.parallaxLayers",     "desc": "Z0–Z3 多层不同倍速位移，制造真实纵深感" },
+    { "id": "stickyHeader",       "cn": "吸顶导航",       "category": "空间与滚动", "fn": "FX.stickyHeader",       "desc": "章节标题随内容上滚后磁吸锁定顶栏并附带进度条" },
+    { "id": "scrollReveal",       "cn": "滚动渐显",       "category": "空间与滚动", "fn": "FX.scrollReveal",       "desc": "元素进入视口后按阶梯延迟遮罩弹起浮现" },
+    { "id": "hoverSpotlightMenu", "cn": "悬停菜单",       "category": "交互视觉化", "fn": "FX.hoverSpotlightMenu", "desc": "虚拟聚光光标扫过目录列表，激活项高亮展开" },
+    { "id": "marqueeRibbon",      "cn": "跑马灯",         "category": "排版与节奏", "fn": "FX.marqueeRibbon",      "desc": "无缝无限循环双向/斜向编辑部缎带跑马灯" },
+    { "id": "horizontalGallery",  "cn": "横向滚动",       "category": "空间与滚动", "fn": "FX.horizontalGallery",  "desc": "竖向时间轴转为横向画廊/展板平推与中心聚焦" },
+    { "id": "maskReveal",         "cn": "遮罩展开",       "category": "转场与揭示", "fn": "FX.maskReveal",         "desc": "圆形光圈(iris)/纸缝裂开(slit)/斜切(diagonal)物理遮罩转场" },
+    { "id": "scrollytellingStage","cn": "滚动叙事",       "category": "叙事架构",   "fn": "FX.scrollytellingStage","desc": "固定视觉舞台随前景滚动叙事卡实时切换状态" },
+    { "id": "splitTextRise",      "cn": "文字拆分入场",   "category": "进阶排版",   "fn": "FX.splitTextRise",      "desc": "逐字基线遮罩弹起，带非对称迪士尼节奏" },
+    { "id": "odometerCounter",    "cn": "数字滚动计数器", "category": "数据可视化", "fn": "FX.odometerCounter",    "desc": "年份/百分比平滑滚动刹车定格" },
+    { "id": "penUnderline",       "cn": "手绘红笔批注",   "category": "编辑部细节", "fn": "FX.penUnderline",       "desc": "朱砂红笔动态下划线与手绘圆圈批注" },
+    { "id": "cardDeckStack",      "cn": "卡片堆叠甩落",   "category": "实体质感",   "fn": "FX.cardDeckStack",      "desc": "多张实体卡纸错位甩落层叠并投射阴影" },
+    { "id": "spotlightSweep",     "cn": "高光扫光",       "category": "质感微动",   "fn": "FX.spotlightSweep",     "desc": "斜向柔光扫过金属/卡片表面增强精致度" },
+    { "id": "cameraShakeOffset",  "cn": "重击微震镜头",   "category": "电影转场与重击", "fn": "CINEMA_FX.cameraShakeOffset",  "desc": "确定性阻尼弹簧微震，配合金句/印章落地增强物理冲击感" },
+    { "id": "inkBleedTransition", "cn": "木刻墨迹晕染",   "category": "电影转场与重击", "fn": "CINEMA_FX.inkBleedTransition", "desc": "多瓣有机浓墨+朱砂边晕染扩散与退散，替代生硬淡入淡出" },
+    { "id": "paperTearWipe",      "cn": "宣纸撕边甩镜",   "category": "电影转场与重击", "fn": "CINEMA_FX.paperTearWipe",      "desc": "毛边古纸斜切高速甩镜+木刻排线纹理，0.45s利落切场" },
+    { "id": "spotlightFocusHit",  "cn": "聚光灯重点炸卡", "category": "电影转场与重击", "fn": "CINEMA_FX.spotlightFocusHit",  "desc": "压暗舞台背景+双框铜版聚光大字卡弹入+流金扫光，让重点真正成为重点" },
+    { "id": "vermilionStampSlam", "cn": "朱砂印章砸屏飞墨","category": "电影转场与重击", "fn": "CINEMA_FX.vermilionStampSlam", "desc": "印章高空重砸回弹+16滴确定性飞墨，适合审题误区红叉/盖棺定论" },
+    { "id": "brushHighlightSweep","cn": "手绘朱砂扫笔",   "category": "电影转场与重击", "fn": "CINEMA_FX.brushHighlightSweep","desc": "斜切手绘荧光/朱砂笔刷在关键词后方动态划过" }
+  ]
+}

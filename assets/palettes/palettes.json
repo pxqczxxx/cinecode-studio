@@ -1,0 +1,42 @@
+{
+  "vienna_nocturne": {
+    "name": "维也纳暗房 · 经典哲学/历史",
+    "paper": "#F2EBE0",
+    "bg_dark": "#101E1B",
+    "ink": "#182320",
+    "accent_gold": "#D89B3C",
+    "accent_vermilion": "#C84B28",
+    "accent_abyss": "#245A8E",
+    "emerald": "#146B4F"
+  },
+  "swiss_editorial": {
+    "name": "瑞士印刷 · 商业/科技/数据",
+    "paper": "#F5F2EB",
+    "bg_dark": "#121316",
+    "ink": "#111214",
+    "accent_gold": "#E6A82E",
+    "accent_vermilion": "#E03E2D",
+    "accent_abyss": "#1D4E89",
+    "emerald": "#0F7A5A"
+  },
+  "dunhuang_mineral": {
+    "name": "敦煌矿彩 · 东方历史/志怪",
+    "paper": "#EFE4CE",
+    "bg_dark": "#1B1613",
+    "ink": "#2A1F18",
+    "accent_gold": "#D49B42",
+    "accent_vermilion": "#B83B28",
+    "accent_abyss": "#235E6A",
+    "emerald": "#2B6B58"
+  },
+  "midnight_cinema": {
+    "name": "午夜胶片 · 心理/都市/随笔",
+    "paper": "#EBE8E1",
+    "bg_dark": "#0C1018",
+    "ink": "#161B26",
+    "accent_gold": "#F0B95B",
+    "accent_vermilion": "#E85D4A",
+    "accent_abyss": "#3B7DD8",
+    "emerald": "#1F8A70"
+  }
+}

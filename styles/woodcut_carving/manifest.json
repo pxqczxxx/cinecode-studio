@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #03 — Classical Woodcut & Engraving",
+  "palette": "woodcut_vellum",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "woodcut_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "woodcut",
+      "mode": "opaque",
+      "html": "woodcut.html",
+      "duration": 6.0,
+      "qc_times": [1.2, 3.2, 5.4]
+    }
+  ]
+}

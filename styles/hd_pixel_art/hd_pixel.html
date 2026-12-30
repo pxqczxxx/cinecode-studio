@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #04 v4 — Silky 60fps Sub-Pixel HD-2D Volumetric Pixel Art</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1920px; overflow:hidden; background:#070B16; }
+  canvas { display:block; width:1080px; height:1920px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="../../core/motion.js"></script>
+<script>
+const W = 1080, H = 1920, FPS = 60, DUR = 6.0;
+const ctx = document.getElementById("c").getContext("2d");
+const S = window.STUDIO;
+
+// Authentic Octopath-style HD-2D Architecture:
+// Crisp integer-pixel art rendered onto separate offscreen pixel layers (180x320 base @ 6x),
+// THEN composited at silky 60fps sub-pixel floating-point coordinates on 1080x1920! (ZERO 6px stuttering!)
+const PW = 180, PH = 320, SCALE = 6;
+const rng = S.makeRng(80899);
+
+function makeBuf(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return { c, ctx: c.getContext("2d") };
+}
+function pxOn(g, x, y, w, h, col) {
+  g.fillStyle = col;
+  g.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+}
+
+// 1. Pre-bake Seamless Tileable Far & Mid Pixel City Skylines onto offscreen pixel strips!
+function buildSkylineStrip(spanPx, minW, maxW, minH, maxH, bodyCol, rimCol, winColA, winColB, winDensity, withDetails) {
+  const buf = makeBuf(spanPx, 120);
+  const g = buf.ctx;
+  let x = 0;
+  const beacons = [];
+  while (x < spanPx - 14) {
+    const w = Math.min(spanPx - x - 2, minW + Math.floor(rng() * (maxW - minW)));
+    const h = minH + Math.floor(rng() * (maxH - minH));
+    pxOn(g, x, 120 - h, w, h, bodyCol);
+    pxOn(g, x, 120 - h, w, 1, rimCol);
+    if (withDetails && rng() > 0.55) {
+      const ax = x + Math.floor(w / 2);
+      pxOn(g, ax, 120 - h - 10, 1, 10, "#243554");
+      beacons.push({ x: ax, y: 120 - h - 11 });
+    }
+    if (withDetails && rng() > 0.72) {
+      pxOn(g, x + 3, 120 - h - 6, 5, 4, "#1C2A45");
+      pxOn(g, x + 4, 120 - h - 2, 1, 2, "#1C2A45");
+      pxOn(g, x + 6, 120 - h - 2, 1, 2, "#1C2A45");
+    }
+    for (let wy = 6; wy < h - 8; wy += 5) {
+      for (let wx = 3; wx < w - 3; wx += 4) {
+        if (rng() < winDensity) pxOn(g, x + wx, 120 - h + wy, 2, 2, rng() > 0.35 ? winColA : winColB);
+      }
+    }
+    x += w + 2;
+  }
+  return { buf: buf.c, span: spanPx, beacons };
+}
+
+const farStrip = buildSkylineStrip(260, 14, 24, 34, 68, "#182745", "#2A426E", "rgba(255,220,150,0.45)", "rgba(255,180,120,0.35)", 0.20, false);
+const midStrip = buildSkylineStrip(260, 12, 22, 24, 54, "#0F182C", "#203357", "#FFD078", "#FF8A54", 0.38, true);
+
+// Pre-bake Static Crisp Pixel Sky + Moon Buffer
+const skyBuf = makeBuf(PW, 220);
+["#080D1C", "#0D152B", "#131F3D", "#1B2C52", "#243A66", "#2E4673"].forEach((col, i) => pxOn(skyBuf.ctx, 0, i * 24, PW, 25, col));
+const mx = 142, my = 48;
+for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+  if (dx * dx + dy * dy <= 66) pxOn(skyBuf.ctx, mx + dx, my + dy, 1, 1, "#FFF3C7");
+}
+pxOn(skyBuf.ctx, mx - 4, my - 3, 3, 3, "#E5CD92");
+pxOn(skyBuf.ctx, mx + 2, my + 2, 3, 2, "#E5CD92");
+pxOn(skyBuf.ctx, mx - 1, my + 4, 2, 1, "#E5CD92");
+
+const stars = [];
+for (let i = 0; i < 70; i++) stars.push({ x: Math.floor(rng() * PW), y: Math.floor(15 + rng() * 98), ph: rng() * 6.28, big: rng() > 0.8 });
+const fireflies = [];
+for (let i = 0; i < 24; i++) fireflies.push({ x: 60 + rng() * (W - 120), y: 780 + rng() * 520, ph: rng() * 6.28, spd: 2.2 + rng() * 3.2 });
+
+// Foreground Harbor Shop & Pier Pixel Layer (180x220 transparent)
+const shopBuf = makeBuf(PW, 220);
+const refSnap = makeBuf(W, 720); // HD sub-pixel smooth reflection capture!
+
+function drawShopLayer(t) {
+  const g = shopBuf.ctx;
+  g.clearRect(0, 0, PW, 220);
+  const x0 = 56, y0 = 138;
+
+  // Timber pier deck + golden light spill
+  pxOn(g, 0, 200, PW, 5, "#422B22");
+  pxOn(g, 0, 200, PW, 1, "#6E4A38");
+  pxOn(g, 18, 200, 18, 2, "#D49B4C");
+  pxOn(g, 54, 200, 82, 2, "#E3A854");
+
+  // 6 Pier stilts terminating cleanly at waterline y=215
+  [14, 44, 74, 104, 134, 164].forEach(sx => {
+    pxOn(g, sx, 205, 5, 10, "#1C1414");
+    pxOn(g, sx + 1, 205, 2, 10, "#3A2822");
+    pxOn(g, sx - 2, 214, 9, 1, "#72A4CC");
+  });
+
+  // Timber walls with vertical plank grain
+  pxOn(g, x0, y0 + 22, 82, 40, "#241C22");
+  for (let wx = x0 + 2; wx < x0 + 80; wx += 4) pxOn(g, wx, y0 + 22, 3, 40, (wx % 8 === 0) ? "#36282B" : "#2D2125");
+
+  // Tiled eaves roof + moonlight ridge
+  pxOn(g, x0 - 10, y0 + 18, 102, 5, "#192638");
+  pxOn(g, x0 - 7, y0 + 13, 96, 5, "#23364F");
+  pxOn(g, x0 - 3, y0 + 9, 88, 4, "#2F4866");
+  pxOn(g, x0 + 2, y0 + 6, 78, 3, "#4C7096");
+  for (let tx = x0 - 9; tx < x0 + 90; tx += 4) {
+    pxOn(g, tx, y0 + 22, 2, 2, "#121C2B");
+    pxOn(g, tx + 1, y0 + 14, 1, 4, "#192638");
+  }
+  pxOn(g, x0 - 4, y0 + 23, 90, 2, "#7A482B");
+
+  // Warm shop window + interior counter + guest silhouette
+  pxOn(g, x0 + 8, y0 + 30, 36, 22, "#D48832");
+  pxOn(g, x0 + 10, y0 + 32, 32, 18, "#FFE694");
+  pxOn(g, x0 + 10, y0 + 44, 32, 6, "#8C4A22");
+  pxOn(g, x0 + 14, y0 + 38, 3, 6, "#5C2E18");
+  pxOn(g, x0 + 20, y0 + 39, 2, 5, "#6E381E");
+  pxOn(g, x0 + 30, y0 + 35, 6, 9, "#4D2614");
+  pxOn(g, x0 + 25, y0 + 30, 2, 22, "#382218");
+  pxOn(g, x0 + 8, y0 + 40, 36, 2, "#382218");
+
+  // Sliding door + crimson Noren curtain
+  pxOn(g, x0 + 52, y0 + 30, 22, 32, "#3B241A");
+  pxOn(g, x0 + 54, y0 + 32, 18, 28, "#FFBE55");
+  pxOn(g, x0 + 62, y0 + 32, 2, 28, "#3B241A");
+  [0, 7, 14].forEach(dx => {
+    pxOn(g, x0 + 52 + dx, y0 + 29, 6, 11, "#9E2B22");
+    pxOn(g, x0 + 53 + dx, y0 + 33, 4, 2, "#F2DFC0");
+  });
+
+  // Glowing signboard & sake barrel
+  pxOn(g, x0 + 83, y0 + 28, 7, 14, "#3A2218");
+  pxOn(g, x0 + 84, y0 + 29, 5, 12, "#FFD982");
+  pxOn(g, x0 + 86, y0 + 31, 1, 8, "#4A2416");
+  pxOn(g, x0 - 11, y0 + 50, 9, 12, "#543524");
+  pxOn(g, x0 - 11, y0 + 53, 9, 1, "#221814"); pxOn(g, x0 - 11, y0 + 58, 9, 1, "#221814");
+
+  // Left streetlamp + 4 glowing lanterns
+  pxOn(g, 22, 168, 3, 32, "#1E2533"); pxOn(g, 22, 168, 9, 2, "#1E2533");
+  [[29, 173], [x0 - 4, y0 + 26], [x0 + 47, y0 + 26], [x0 + 81, y0 + 26]].forEach(([lx, ly]) => {
+    pxOn(g, lx, ly - 3, 1, 3, "#141010");
+    pxOn(g, lx - 2, ly, 5, 7, "#E04426");
+    pxOn(g, lx - 1, ly + 1, 3, 5, "#FFE07A");
+    pxOn(g, lx - 1, ly - 1, 3, 1, "#141010"); pxOn(g, lx - 1, ly + 7, 3, 1, "#141010");
+  });
+
+  // Rim-lit pixel cat
+  const tailWag = Math.floor(t * 3.0) % 2;
+  pxOn(g, 35, 193, 6, 7, "#161822");
+  pxOn(g, 35, 190, 5, 4, "#161822");
+  pxOn(g, 35, 189, 1, 1, "#161822"); pxOn(g, 39, 189, 1, 1, "#161822");
+  pxOn(g, 35, 190, 1, 9, "#D99C4A");
+  pxOn(g, 37, 191, 1, 1, "#FFE88A");
+  pxOn(g, 41, 196 - tailWag, 3, 2, "#161822");
+}
+
+window.renderFrame = function (fi) {
+  const t = fi / FPS;
+
+  // 1. Blit Crisp Pixel Sky & Twinkling Stars at 6x
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(skyBuf.c, 0, 0, PW, 220, 0, 0, W, 220 * SCALE);
+
+  // Smooth alpha twinkling pixel stars on HD canvas (no harsh pop!)
+  for (const st of stars) {
+    const a = S.clamp(0.35 + Math.sin(t * 2.8 + st.ph) * 0.65, 0, 1);
+    ctx.fillStyle = `rgba(255, 247, 214, ${a.toFixed(2)})`;
+    ctx.fillRect(st.x * SCALE, st.y * SCALE, SCALE, SCALE);
+  }
+
+  // 2. SILKY 60FPS SUB-PIXEL FLOATING-POINT PARALLAX FOR FAR & MID PIXEL CITIES!
+  // Every pixel stays 6x razor-sharp, while horizontal motion glides smoothly at 0.2px/frame instead of jumping 6px!
+  const farSpanHD = farStrip.span * SCALE;
+  const farShiftHD = (t * 16.0) % farSpanHD;
+  for (let rep = -1; rep <= 1; rep++) {
+    ctx.drawImage(farStrip.buf, 0, 0, farStrip.span, 120, -farShiftHD + rep * farSpanHD, 65 * SCALE, farSpanHD, 120 * SCALE);
+  }
+
+  const midSpanHD = midStrip.span * SCALE;
+  const midShiftHD = (t * 34.0) % midSpanHD;
+  const beaconAlpha = S.clamp(0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * 4.5)), 0, 1);
+  for (let rep = -1; rep <= 1; rep++) {
+    const ox = -midShiftHD + rep * midSpanHD;
+    ctx.drawImage(midStrip.buf, 0, 0, midStrip.span, 120, ox, 78 * SCALE, midSpanHD, 120 * SCALE);
+    // Smoothly pulsing red rooftop aviation beacons
+    ctx.fillStyle = `rgba(255, 59, 48, ${beaconAlpha.toFixed(2)})`;
+    for (const bc of midStrip.beacons) {
+      ctx.fillRect(ox + bc.x * SCALE, (78 + bc.y) * SCALE, SCALE, SCALE);
+    }
+  }
+
+  // Soft City Night Haze separating City from Foreground Harbor Pier
+  ctx.imageSmoothingEnabled = true;
+  const mistG = ctx.createLinearGradient(0, 860, 0, 1240);
+  mistG.addColorStop(0, "rgba(34, 58, 96, 0)");
+  mistG.addColorStop(1, "rgba(28, 48, 84, 0.56)");
+  ctx.fillStyle = mistG; ctx.fillRect(0, 860, W, 380);
+
+  // 3. Foreground Crisp Pixel Harbor Shop & Pier (with silky gentle floating camera micro-drift!)
+  drawShopLayer(t);
+  const pierDriftX = Math.sin(t * 0.7) * 8.0; // Silky 60fps floating-point sub-pixel sway!
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(shopBuf.c, 0, 0, PW, 220, pierDriftX, 0, W, 220 * SCALE);
+
+  // 4. SILKY 60FPS SUB-PIXEL MIRRORED SINE-WAVE WATER REFLECTION!
+  // Capture upper HD harbor rows (y = 570..1290) into refSnap and displace in smooth 6px horizontal bands at 60fps float offsets!
+  refSnap.ctx.clearRect(0, 0, W, 720);
+  refSnap.ctx.drawImage(ctx.canvas, 0, 570, W, 720, 0, 0, W, 720);
+
+  ctx.fillStyle = "#091224";
+  ctx.fillRect(0, 1290, W, H - 1290);
+  for (let wy = 0; wy < 540; wy += 6) {
+    const srcY = Math.max(0, 714 - Math.floor(wy * 1.15));
+    const ripple = Math.sin(wy * 0.075 + t * 4.8) * (7.0 + wy * 0.055); // Continuous float sine wave — ZERO stutter!
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.06, 0.58 * (1 - wy / 550));
+    ctx.drawImage(refSnap.c, 0, srcY, W, 6, ripple, 1290 + wy, W, 6);
+    ctx.restore();
+  }
+
+  // Subtle dark stilt reflection ripples below waterline
+  [14, 44, 74, 104, 134, 164].forEach(sx => {
+    for (let ry = 6; ry < 96; ry += 12) {
+      const sh = Math.sin(ry * 0.1 + t * 4.8) * 6.5;
+      ctx.fillStyle = "rgba(16, 12, 16, 0.42)";
+      ctx.fillRect(pierDriftX + sx * SCALE + sh, 1290 + ry, 5 * SCALE, 6);
+    }
+  });
+
+  // Silky 60fps Floating Pixel Fireflies (crisp 6x6 squares moving smoothly at float coordinates!)
+  for (const f of fireflies) {
+    const fx = f.x + Math.sin(t * 1.3 + f.ph) * 42;
+    const fy = f.y + Math.cos(t * 1.0 + f.ph) * 28;
+    const fa = S.clamp(0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * f.spd + f.ph)), 0, 1);
+    ctx.fillStyle = `rgba(255, 228, 120, ${fa.toFixed(2)})`;
+    ctx.fillRect(fx, fy, 6, 6);
+  }
+
+  // Foreground Framing Silhouettes
+  ctx.fillStyle = "#070B14";
+  ctx.fillRect(0, 1068, 30, 852); ctx.fillRect(30, 1152, 24, 768);
+  ctx.fillRect(W - 30, 1104, 30, 816);
+
+  // 5. MODERN HD-2D GAUSSIAN-FEATHERED VOLUMETRIC LIGHTS & BLOOM
+  ctx.imageSmoothingEnabled = true;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+
+  const mh = ctx.createRadialGradient(mx * SCALE, my * SCALE, 24, mx * SCALE, my * SCALE, 380);
+  mh.addColorStop(0, "rgba(255, 244, 205, 0.44)");
+  mh.addColorStop(0.35, "rgba(145, 192, 250, 0.16)");
+  mh.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = mh; ctx.beginPath(); ctx.arc(mx * SCALE, my * SCALE, 380, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save();
+  ctx.filter = "blur(38px)";
+  const moonBeam = ctx.createLinearGradient(mx * SCALE, my * SCALE, 440, 1280);
+  moonBeam.addColorStop(0, "rgba(155, 200, 255, 0.10)");
+  moonBeam.addColorStop(1, "rgba(155, 200, 255, 0)");
+  ctx.fillStyle = moonBeam;
+  ctx.beginPath();
+  ctx.moveTo(mx * SCALE - 95, my * SCALE); ctx.lineTo(mx * SCALE + 95, my * SCALE);
+  ctx.lineTo(740, 1340); ctx.lineTo(180, 1340); ctx.closePath(); ctx.fill();
+
+  ctx.filter = "blur(22px)";
+  const drawLampCone = (lx, ly, spread, len, alpha) => {
+    const cg = ctx.createLinearGradient(lx, ly, lx, ly + len);
+    cg.addColorStop(0, `rgba(255, 198, 92, ${alpha})`);
+    cg.addColorStop(0.55, `rgba(255, 152, 62, ${alpha * 0.45})`);
+    cg.addColorStop(1, "rgba(255, 130, 50, 0)");
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(lx - 18, ly); ctx.lineTo(lx + 18, ly);
+    ctx.lineTo(lx + spread, ly + len); ctx.lineTo(lx - spread, ly + len);
+    ctx.closePath(); ctx.fill();
+  };
+  const pulse = 1 + Math.sin(t * 4.0) * 0.06;
+  drawLampCone(pierDriftX + 29 * SCALE, 176 * SCALE, 125, 195, 0.42 * pulse);
+  drawLampCone(pierDriftX + 52 * SCALE, 166 * SCALE, 105, 210, 0.34 * pulse);
+  drawLampCone(pierDriftX + 103 * SCALE, 166 * SCALE, 105, 210, 0.34 * pulse);
+  drawLampCone(pierDriftX + 137 * SCALE, 166 * SCALE, 105, 210, 0.34 * pulse);
+  ctx.restore();
+
+  const sg = ctx.createRadialGradient(pierDriftX + 84 * SCALE, 180 * SCALE, 16, pierDriftX + 84 * SCALE, 180 * SCALE, 260 * pulse);
+  sg.addColorStop(0, "rgba(255, 196, 88, 0.44)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(pierDriftX + 84 * SCALE, 180 * SCALE, 260 * pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Subtle Vignette
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.44, W * 0.30, W * 0.5, H * 0.5, H * 0.66);
+  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(4,7,16,0.52)");
+  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+
+  // 6. Editorial HUD & Title Card
+  ctx.fillStyle = "rgba(8, 12, 24, 0.86)";
+  ctx.fillRect(0, 0, W, 82);
+  ctx.fillStyle = "#FFD278"; ctx.fillRect(0, 80, W, 3);
+  ctx.font = "700 22px Consolas, 'Courier New', monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("ANTIGRAVITY STUDIO // HD-2D SUB-PIXEL 60FPS", 44, 42);
+  ctx.fillStyle = "#FF8A54"; ctx.textAlign = "right";
+  ctx.fillText("SILKY 60FPS  ·  STYLE #04", W - 44, 42);
+
+  const boxY = 1585;
+  ctx.fillStyle = "rgba(8, 13, 26, 0.90)";
+  ctx.fillRect(68, boxY, W - 136, 235);
+  ctx.strokeStyle = "#FFD278"; ctx.lineWidth = 3.5;
+  ctx.strokeRect(68, boxY, W - 136, 235);
+  ctx.strokeStyle = "rgba(255, 210, 120, 0.35)"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(78, boxY + 10, W - 156, 215);
+
+  ctx.fillStyle = "#FF8A54"; ctx.font = "700 21px Consolas, monospace"; ctx.textAlign = "center";
+  ctx.fillText("STYLE LAB #04  ·  SILKY 60FPS HD-2D PIXEL ART", W * 0.5, boxY + 48);
+  ctx.fillStyle = "#FFF5D6"; ctx.font = "900 54px 'Noto Serif SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillText("HD-2D 高清像素光影风", W * 0.5, boxY + 120);
+  ctx.fillStyle = "#A9C2E8"; ctx.font = "600 24px 'Noto Serif SC', sans-serif";
+  ctx.fillText("锐利像素分层 · 60fps 亚像素丝滑平推 · 真实镜像波纹倒影", W * 0.5, boxY + 186);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "title": "Style Lab #09 — 1980s Retro-Future Vaporwave & Sunset Neon",
+  "palette": "sunset_neon",
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "output": "retro_vaporwave_demo_6s_60fps.mp4",
+  "segments": [
+    {
+      "id": "retro_vaporwave",
+      "mode": "opaque",
+      "html": "retro_vaporwave.html",
+      "duration": 6.0,
+      "qc_times": [1.2, 2.8, 5.2]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Style #09 — 1980s Retro-Future Vaporwave & Sunset Neon</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#08041B; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<canvas id="src" style="display:none;"></canvas>
+<canvas id="out" data-output="true"></canvas>
+
+<script src="../../renderers/common.js"></script>
+<script src="../../renderers/vaporwave.js"></script>
+<script src="../../renderers/webgl_post.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const qs = new URLSearchParams(window.location.search);
+  const W = parseInt(qs.get("w") || "1920", 10);
+  const H = parseInt(qs.get("h") || "1080", 10);
+  const FPS = 60;
+  const preset = qs.get("preset") || "sunset_neon";
+  const isPortrait = H > W;
+
+  document.documentElement.style.width = W + "px";
+  document.documentElement.style.height = H + "px";
+  document.body.style.width = W + "px";
+  document.body.style.height = H + "px";
+
+  const src = document.getElementById("src");
+  const out = document.getElementById("out");
+  src.width = W; src.height = H;
+  out.width = W; out.height = H;
+  out.style.width = W + "px";
+  out.style.height = H + "px";
+
+  const ctx = src.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  const R = window.STUDIO_RENDER;
+  const ready = R.ensureOFLFonts("../..");
+  const style = new window.VaporwaveRenderer(W, H, { preset, seed: 1986 });
+  const post = new window.CinemaPostFX({
+    width: W,
+    height: H,
+    fps: FPS,
+    preset: "vaporwave",
+    targetCanvas: out,
+  });
+
+  window.STUDIO_OUTPUT_CANVAS = post.canvas;
+  window.STUDIO_POST_WEBGL2 = post.isWebGL2;
+  window.qcReady = () => ready;
+
+  window.renderFrame = function (fi) {
+    const f = Math.max(0, Math.round(fi));
+    const t = f / FPS;
+    const sc = style.scale;
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    const horizonY = Math.round(H * (isPortrait ? 0.495 : 0.545));
+    const bottomY = isPortrait ? Math.round(H * 0.815) : H;
+    const sunR = Math.round((isPortrait ? 248 : 218) * sc);
+    const sunY = horizonY - sunR * 0.36 + t * 2.5 * sc;
+    const vanishX = W * 0.5 + Math.sin(t * 0.7) * 10 * sc;
+
+    // 1. Deep velvet twilight sky, twinkling stars, shooting star & 1980s airbrush sunset clouds
+    style.drawSkyAndClouds(ctx, horizonY, t);
+
+    // 2. Colossal Outrun sliced sunset solar disc with warm optical corona
+    style.drawSlicedSun(ctx, W * 0.5, sunY, sunR, horizonY, t);
+
+    // 3. Chrome-beveled 1980s retro emblem in upper clean breathing sky
+    const emblemY = isPortrait ? Math.round(H * 0.165) : Math.round(H * 0.185);
+    style.drawChromeEmblem(ctx, W * 0.5, emblemY, "198X", "NEON HORIZON", isPortrait ? 1.05 : 0.92);
+
+    // 4. Split-lit faceted twilight mountains + distant 1980s coastal megalopolis + gliding monorail
+    style.drawMountainRange(ctx, horizonY, -Math.sin(t * 0.7) * 6 * sc);
+    style.drawRetroSkyline(ctx, horizonY, t, -Math.sin(t * 0.7) * 12 * sc);
+
+    // 5. Perspective 3D synthwave grid + glossy reflective coastal highway + rushing streetlights & palms
+    style.drawPerspectiveWorld(ctx, horizonY, bottomY, t, {
+      vanishX,
+      speed: 2.35,
+      roadHalfWidth: isPortrait ? W * 0.43 : W * 0.27,
+      rushingPalms: true,
+    });
+
+    // 6. Hero foreground coastal palm framing (keeps center focal corridor 100% open!)
+    if (isPortrait) {
+      style.drawPalmSilhouette(ctx, 22 * sc, bottomY + 30 * sc, 640 * sc, 0.24, t, 911);
+      style.drawPalmSilhouette(ctx, W - 22 * sc, bottomY + 30 * sc, 610 * sc, -0.24, t, 912);
+    } else {
+      style.drawPalmSilhouette(ctx, 90 * sc, H + 40 * sc, 620 * sc, 0.22, t, 911);
+      style.drawPalmSilhouette(ctx, W - 90 * sc, H + 40 * sc, 595 * sc, -0.22, t, 912);
+    }
+
+    // 7. Hero 1980s Wedge Sports Coupe cruising into the sunset
+    const carY = isPortrait ? Math.round(H * 0.695) : Math.round(H * 0.765);
+    style.drawRetroCoupe(ctx, vanishX, carY, isPortrait ? 1.16 : 1.08, t);
+
+    // 8. Top authentic 1980s VCR analog OSD bar
+    style.drawVhsTopBar(ctx, t, {
+      leftText: "PLAY ▶  SP",
+      rightText: isPortrait ? "STYLE #09  ·  1980S VAPORWAVE" : "1980S RETRO-FUTURE  ·  手书画风预览",
+    });
+
+    // 9. Portrait Style Lab spec plate OR Widescreen 16:9 手书 subtitle demo
+    if (isPortrait) {
+      // Clean solid dark floor mask below horizon stage so editorial plate has crisp separation
+      const fMask = ctx.createLinearGradient(0, bottomY - 36 * sc, 0, bottomY + 18 * sc);
+      fMask.addColorStop(0, "rgba(10, 4, 24, 0)");
+      fMask.addColorStop(1, "#090418");
+      ctx.fillStyle = fMask;
+      ctx.fillRect(0, bottomY - 36 * sc, W, H - bottomY + 40 * sc);
+      ctx.fillStyle = "#090418";
+      ctx.fillRect(0, bottomY + 16 * sc, W, H - bottomY);
+
+      style.drawEditorialPlate(
+        ctx,
+        "STYLE LAB #09  ·  1980S RETRO-FUTURE VAPORWAVE",
+        "复古未来 · 蒸汽波落日霓虹",
+        "透视霓虹网格 · 切片落日晕染 · 模拟 CRT 扫描光影",
+        { y: Math.round(H * 0.822), height: Math.round(244 * sc) }
+      );
+    } else {
+      style.drawSubtitle(ctx, "「落日驶入霓虹海，磁带倒回 198X 的夏天」", {
+        y: Math.round(H * 0.905),
+        fontSize: 38,
+      });
+    }
+
+    ctx.restore();
+    post.render(src, f);
+  };
+
+  ready.then(() => {
+    const f = parseInt(qs.get("f") || "150", 10);
+    window.renderFrame(f);
+  });
+})();
+</script>
+</body>
+</html>

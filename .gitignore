@@ -1,0 +1,43 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Heavy rendered media & caches
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.flac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ttf
+*.otf
+*.woff2
+*.pdf
+*.db
+*.sqlite*
+
+# Python / Node / OS artifacts
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.cache/
+.pytest_cache/
+.ruff_cache/
+_qc_demo/
+_tmp*/
+renders/
+out/
+qc/
+vo/
+tmp/
+.DS_Store
+Thumbs.db
+*.log
+social_drafts/
+assets/music/MUSIC_LIBRARY.json

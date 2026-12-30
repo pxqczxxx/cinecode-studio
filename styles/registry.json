@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "policy": "所有风格默认 PENDING，必须完成 6s 60fps 复现样片 -> 独立盲审官 >=85 分 -> 制片人终审拍板，才升级为 CERTIFIED 供正式项目调用。",
+  "styles": [
+    {
+      "id": "firewatch_parallax",
+      "cn": "落日多层剪影视差风（Firewatch）",
+      "engine": "Canvas2D / SVG 7层大气透视剪影 + 视差滚动",
+      "status": "CERTIFIED",
+      "blind_critic_score": 88,
+      "producer_approved": true,
+      "demo_path": "styles/firewatch_parallax/firewatch_demo_6s_60fps.mp4",
+      "notes": "零假3D几何体，靠暖落日空气透视、松林山脊剪影、飞鸟微动与多倍速视差营造强烈电影氛围。"
+    },
+    {
+      "id": "paper_craft_diorama",
+      "cn": "实体纸雕微缩剧场（Paper-Craft Diorama）",
+      "engine": "Three.js + PCFSoftShadowMap 软阴影 + 2K 纸纹贴图",
+      "status": "PENDING_REVIEW",
+      "demo_path": null,
+      "notes": "适合微缩书桌、立体书翻页、折页展板，需严防杂乱堆砌。"
+    },
+    {
+      "id": "swiss_letterpress",
+      "cn": "瑞士活字印刷动力学（Swiss Letterpress）",
+      "engine": "Canvas2D 棉纸纹理 + 重力砸落 + 朱砂印章 + 标尺",
+      "status": "PENDING_REVIEW",
+      "demo_path": null,
+      "notes": "适合金句重锤、数据冲击、观点转折。"
+    },
+    {
+      "id": "oil_mixed_overlay",
+      "cn": "厚涂动态油画 + 透明动效叠层",
+      "engine": "Google Flow Veo / Qwen油画 + 60fps RGBA 叠层",
+      "status": "PENDING_REVIEW",
+      "demo_path": null,
+      "notes": "自然地貌与人物灵魂首选，彻底替代低模3D。"
+    },
+    {
+      "id": "woodcut_carving",
+      "cn": "古典木刻/铜版雕刻风（Woodcut & Engraving）",
+      "engine": "Canvas2D 全天空 SDF 连续变径水平排线 + 刀刻留白光束 + 变径刻痕 + 15fps 压印沸腾质感",
+      "status": "CERTIFIED",
+      "blind_critic_score": 92,
+      "producer_approved": true,
+      "demo_path": "styles/woodcut_carving/woodcut_demo_6s_60fps.mp4",
+      "notes": "零数字半透明，纯靠排线密度塑造丝滑光晕与灯塔光束，适合历史、哲学、寓言与人文叙事。"
+    },
+    {
+      "id": "wool_felt_stopmotion",
+      "cn": "毛线/羊毛毡定格动画风（Wool & Felt）",
+      "engine": "Canvas2D 程序化毛毡绒毛纤维 + 蓬松毛躁边缘 + 捻线缝制 + 15fps 手工定格",
+      "status": "CERTIFIED",
+      "blind_critic_score": 89,
+      "producer_approved": true,
+      "demo_path": "styles/wool_felt_stopmotion/wool_felt_demo_6s_60fps.mp4",
+      "notes": "极强个人辨识度，温暖治愈且反差感强，可作为手工叙事/治愈科普专属画风。"
+    },
+    {
+      "id": "hd_pixel_art",
+      "cn": "HD-2D 高清像素光影风（HD-2D Volumetric Pixel）",
+      "engine": "离线分层锐利像素 + 1080p 顶层 60fps 亚像素浮点视差平推 + 高斯羽化暖灯/月光体积光 + 真实镜像波纹倒影",
+      "status": "CERTIFIED",
+      "blind_critic_score": 91,
+      "producer_approved": true,
+      "demo_path": "styles/hd_pixel_art/hd_pixel_demo_6s_60fps.mp4",
+      "notes": "《八方旅人》式治愈深夜氛围，v4 已彻底解决 6px 阶梯顿挫，像素依然锐利且 60fps 丝滑连贯。"
+    },
+    {
+      "id": "cinematic_volumetric",
+      "cn": "电影级体积光与实体微粒风（Cinematic Volumetric 3D）",
+      "engine": "Three.js PMREM HDR 反射 + 烟熏黑曜石熔金核 + 60格微刻黄铜表圈 + 高斯羽化丁达尔光柱",
+      "status": "CERTIFIED",
+      "blind_critic_score": 89,
+      "producer_approved": true,
+      "demo_path": "styles/cinematic_volumetric/volumetric_demo_6s_60fps.mp4",
+      "notes": "彻底告别纯粒子空洞感，高端精密机械与奢华质感，适合科技发布、哲学隐喻与重磅概念揭晓。",
+      "producer_polish_todo": "后续升级底座建模精度：加入凹槽柱面、嵌入式黄铜环槽与微机械卡扣细节。"
+    },
+    {
+      "id": "ink_wash_scroll",
+      "cn": "国风青绿 · 水墨卷轴风（Song Dynasty Blue-Green Ink Wash）",
+      "engine": "宋代青绿矿物原画底图（石青/石绿/泥金皴法）+ 60fps 舒缓卷轴平推 + 柔雾流云 + 飞鹤朱砂篆章",
+      "status": "CERTIFIED",
+      "blind_critic_score": 89,
+      "producer_approved": true,
+      "demo_path": "styles/ink_wash_scroll/ink_wash_demo_6s_60fps.mp4",
+      "notes": "博物馆级青绿山水质感，一轮 53 -> 二轮 89 PASS，已顺手补齐底部对称绫边装裱与题字左移留白。"
+    },
+    {
+      "id": "collage_zine",
+      "cn": "复古报纸 · 杂志拼贴定格风（Vintage Collage & Zine）",
+      "engine": "Canvas2D 三栏真实英文排字 + 齿孔复古邮票 + 锯齿美纹纸胶带 + 宝丽来网点剪报 + 12fps 强节奏定格",
+      "status": "CERTIFIED",
+      "blind_critic_score": 87,
+      "producer_approved": true,
+      "demo_path": "styles/collage_zine/collage_demo_6s_60fps.mp4",
+      "notes": "强烈信息密度与独立杂志触感，一轮 59 -> 二轮 87 PASS，适合观点拆解、文化评论与快节奏知识科普。"
+    },
+    {
+      "id": "blueprint_hud",
+      "cn": "精密工程 · 蓝图手稿风（Architectural Cyanotype Blueprint）",
+      "engine": "Canvas2D 蓝晒纸纹 + 精确中心距啮合齿轮组（滚动轴承/螺栓孔阵/键槽）+ 正交 Section A-A 剖视图 + ISO 图框",
+      "status": "CERTIFIED",
+      "blind_critic_score": 85,
+      "producer_approved": true,
+      "demo_path": "styles/blueprint_hud/blueprint_demo_6s_60fps.mp4",
+      "notes": "冷静克制的工业工程制图美学，一轮 52 -> 二轮 85 PASS，适合原理拆解、架构讲解与硬核科技选题。"
+    },
+    {
+      "id": "retro_vaporwave",
+      "cn": "1980s 复古未来 · 蒸汽波落日霓虹（Retro Vaporwave）",
+      "engine": "Canvas2D 切片落日 + 透视霓虹网格 + 反光公路 + WebGL2 CRT 微扫描线后处理",
+      "status": "PENDING_REVIEW",
+      "demo_path": null,
+      "notes": "支持 16:9 / 9:16 双画幅预览，源码见 styles/retro_vaporwave/ 与 renderers/vaporwave.js。"
+    }
+  ]
+}
