@@ -22,6 +22,9 @@ dev = ["pytest>=8.0.0", "ruff>=0.6.0"]
 Homepage = "https://github.com/pxqczxxx/cinecode-studio"
 Issues = "https://github.com/pxqczxxx/cinecode-studio/issues"
 
+[tool.setuptools]
+packages = ["core", "engine", "renderers", "pipeline", "scripts"]
+
 [tool.ruff]
 line-length = 140
 target-version = "py311"
